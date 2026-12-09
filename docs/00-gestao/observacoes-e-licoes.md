@@ -11,3 +11,4 @@ Lições trazidas dos projetos anteriores (Desafio Python e Sismos x Clima):
 | OB-05 | Na Git folder do Databricks: editar só no computador; no workspace só Pull e executar |
 | OB-06 | Repositório público sem notas de fala; falas ficam fora do Git |
 | OB-07 | 09/12/2026: no serverless da Free Edition, os 4 endpoints do BCB (olinda e api.bcb) deram ConnectionError em menos de 0,3 s. Fóruns da Databricks dizem que a Free Edition só libera uma lista de domínios confiáveis, que não é publicada |
+| OB-08 | 09/12/2026: o primeiro Pull deu conflito (Updated upstream x Stashed changes) porque o Databricks regravou o notebook ao rodar, acrescentando o bloco `# /// script` e tirando a quebra de linha final. Os notebooks .py passam a ser gravados já nesse formato (mesma lição do Sismos x Clima) |
