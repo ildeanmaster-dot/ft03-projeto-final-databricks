@@ -1,4 +1,8 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC # 00 Teste de conectividade
 # MAGIC **O que faz:** chama cada domínio da API do Banco Central uma vez, a partir do serverless.
@@ -21,6 +25,10 @@ ENDPOINTS = {  # nome legível -> URL com o menor recorte possível
     "ibge_estados": "https://servicodados.ibge.gov.br/api/v1/localidades/estados",  # IBGE Localidades (alternativa)
     "open_meteo": "https://archive-api.open-meteo.com/v1/archive?latitude=-5.37&longitude=-49.12&start_date=2026-11-01&end_date=2026-11-01&hourly=temperature_2m",  # Open-Meteo (alternativa)
     "controle_pypi": "https://pypi.org/simple/requests/",  # controle: domínio que costuma ser liberado
+    "om_geocoding": "https://geocoding-api.open-meteo.com/v1/search?name=Maraba&count=1&language=pt&countryCode=BR",  # Open-Meteo: cadastro de cidades
+    "om_forecast": "https://api.open-meteo.com/v1/forecast?latitude=-5.37&longitude=-49.12&daily=temperature_2m_max&forecast_days=1",  # Open-Meteo: previsão
+    "om_air_quality": "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=-5.37&longitude=-49.12&hourly=pm10&forecast_days=1",  # Open-Meteo: qualidade do ar
+    "om_flood": "https://flood-api.open-meteo.com/v1/flood?latitude=-5.37&longitude=-49.12&daily=river_discharge&forecast_days=1",  # Open-Meteo: vazão de rios
 }
 
 # COMMAND ----------
