@@ -9,3 +9,4 @@
 | [ADR-005](ADR-005-watermark.md) | Carga incremental por watermark | Aceita |
 | [ADR-006](ADR-006-pyspark-e-sql.md) | Divisão entre PySpark e SQL | Aceita |
 | [ADR-007](ADR-007-job-com-notebooks.md) | Orquestração por Lakeflow Job com notebooks | Aceita |
+| [ADR-008](ADR-008-extracao-fora-do-serverless.md) | Extração do BCB fora do serverless | Aceita |

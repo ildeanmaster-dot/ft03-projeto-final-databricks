@@ -15,7 +15,7 @@ flowchart LR
     G[gold.*<br/>estrela + agregados]
     C[controle.watermark<br/>controle.execucoes]
   end
-  API -->|01_ingestao_api<br/>retry, paginacao| L
+  API -->|extração no PC (src/ft03)<br/>retry, paginacao<br/>databricks fs cp| L
   L -->|02_bronze| B --> |03_silver| S --> |04_gold| G
   C -.-> |janela incremental| API
   G --> D[AI/BI Dashboard]
@@ -24,9 +24,9 @@ flowchart LR
 ## Job (Lakeflow Jobs)
 ```mermaid
 flowchart LR
-  T0[setup] --> T1[ingestao] --> T2[bronze] --> T3[silver] --> T4[gold] --> T5[manutencao_delta] --> T6[validacao]
+  T0[setup] --> T2[bronze] --> T3[silver] --> T4[gold] --> T5[manutencao_delta] --> T6[validacao]
 ```
-Parâmetros no nível do Job (`data_inicio`, `data_fim`, `modo_carga` = incremental ou reprocessar, `catalogo`) chegam aos widgets de cada notebook. A ingestão publica a contagem de arquivos por `dbutils.jobs.taskValues` para a Bronze.
+Parâmetros no nível do Job (`data_inicio`, `data_fim`, `modo_carga` = incremental ou reprocessar, `catalogo`) chegam aos widgets de cada notebook. A extração roda fora do Job, no PC, porque o DNS do serverless bloqueia o BCB (ADR-008).
 
 ## Princípios
 1. Landing nunca é apagada: é a trilha de auditoria (reprocessamento parte dela, sem chamar a API de novo).
