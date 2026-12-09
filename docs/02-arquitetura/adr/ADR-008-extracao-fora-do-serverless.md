@@ -4,7 +4,9 @@
 - Data: 09/12/2026
 
 ## Contexto
-Teste em 09/12/2026 (notebook `00_teste_conectividade`): no serverless da Free Edition, `olinda.bcb.gov.br`, `api.bcb.gov.br`, `brasilapi.com.br` e `servicodados.ibge.gov.br` falham com `NameResolutionError` (DNS bloqueado). Só `archive-api.open-meteo.com` e `pypi.org` responderam 200. Fóruns da Databricks dizem que a Free Edition libera só uma lista não publicada de domínios confiáveis.
+Teste em 09/12/2026 (notebook `00_teste_conectividade`): no serverless da Free Edition, `olinda.bcb.gov.br`, `api.bcb.gov.br`, `brasilapi.com.br` e `servicodados.ibge.gov.br` falham com `NameResolutionError` (DNS bloqueado). Responderam 200: `pypi.org` e os 5 domínios da Open-Meteo testados (`archive-api`, `geocoding-api`, `api`, `air-quality-api`, `flood-api`). A Open-Meteo era a alternativa 100% no Databricks; o Freitas preferiu manter o BCB. Fóruns da Databricks dizem que a Free Edition libera só uma lista não publicada de domínios confiáveis.
+
+Segundo teste (00b, OB-10): também falham no DNS a porta 80 do Olinda, www/www3/dadosabertos do BCB, Ipeadata e SIDRA. Não há caminho oficial do BCB alcançável pela Free Edition.
 
 ## Decisão
 Manter a API do BCB. A extração (cliente HTTP, retry, paginação, watermark) roda no computador do Freitas com o mesmo pacote `src/ft03` e grava o JSON bruto na mesma estrutura da landing (`entidade/ano=/mes=/dia=`). O envio ao volume `landing.raw` é feito com `databricks fs cp`. Bronze, Silver, Gold, manutenção Delta e validação rodam no Job do Databricks.
