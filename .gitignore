@@ -1,0 +1,10 @@
+# Arquivos locais que nunca vão para o repositório público
+*.local.json
+_local/
+.env
+.databrickscfg
+__pycache__/
+*.pyc
+.venv/
+.vscode/
+insumos/*.pdf

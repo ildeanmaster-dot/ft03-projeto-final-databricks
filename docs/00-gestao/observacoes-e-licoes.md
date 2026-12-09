@@ -1,0 +1,12 @@
+# Observações e lições
+
+Lições trazidas dos projetos anteriores (Desafio Python e Sismos x Clima):
+
+| ID | Lição |
+|---|---|
+| OB-01 | Testar a rede do serverless para cada domínio antes de codar |
+| OB-02 | API pode truncar resposta com HTTP 200: validar cobertura do período pedido |
+| OB-03 | Limpar a landing do período antes de reprocessar evitou contagem errada na bronze (sismos, DT-09); aqui a solução preferida é watermark + MERGE |
+| OB-04 | Parâmetros no nível do Job e `base_parameters` na tarefa não coexistem |
+| OB-05 | Na Git folder do Databricks: editar só no computador; no workspace só Pull e executar |
+| OB-06 | Repositório público sem notas de fala; falas ficam fora do Git |
