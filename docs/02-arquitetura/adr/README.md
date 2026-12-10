@@ -13,4 +13,4 @@
 | [ADR-009](ADR-009-landing-via-git.md) | Transporte da landing pelo Git | Revogada pela ADR-011 |
 | [ADR-010](ADR-010-radar-de-eventos-naturais.md) | Escolha das APIs: Radar de eventos naturais | Aceita |
 | [ADR-011](ADR-011-ingestao-no-serverless.md) | Ingestão dentro do Databricks (serverless) | Aceita |
-| [ADR-012](ADR-012-ligacao-evento-pais.md) | Ligação do evento com o país | Proposta |
+| [ADR-012](ADR-012-ligacao-evento-pais.md) | Ligação do evento com o país | Aceita |

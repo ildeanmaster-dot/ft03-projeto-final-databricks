@@ -51,3 +51,51 @@ Mesmas colunas de `eonet_geometrias` mais `motivo`: data ausente ou fora do form
 
 ### Watermark
 Depois do MERGE, `controle.watermark` (entidade `eonet_eventos`) recebe o maior `data_observacao` da Silver, limitado a hoje (regra nossa). A próxima ingestão começa 7 dias antes.
+
+## World Bank (notebook `03_silver_world_bank`, regras em `src/ft03/silver_world_bank.py`)
+
+### silver.wb_paises (chave: pais_id)
+| Coluna | Tipo | Classe | Descrição |
+|---|---|---|---|
+| pais_id | STRING | Origem | `id` do `/country` (3 letras) |
+| iso2, nome | STRING | Origem | `iso2Code`, `name` |
+| regiao_id, regiao | STRING | Origem | `region.id`, `region.value` |
+| renda_id, faixa_renda | STRING | Origem | `incomeLevel.id`, `incomeLevel.value` |
+| tipo_emprestimo | STRING | Origem | `lendingType.value` |
+| capital | STRING | Origem | `capitalCity` (vazio vira nulo) |
+| latitude, longitude | DOUBLE | Origem | da capital; texto na fonte, convertido |
+| eh_agregado | BOOLEAN | Cálculo | `region.value` = `Aggregates` (RQ-07, conferido na Silver) |
+
+### silver.wb_indicadores (chave: pais_id, indicador_id, ano)
+| Coluna | Tipo | Classe | Descrição |
+|---|---|---|---|
+| pais_id | STRING | Origem | `countryiso3code` |
+| pais_nome | STRING | Origem | `country.value` |
+| indicador_id, indicador_nome | STRING | Origem | `indicator.id`, `indicator.value` |
+| ano | INT | Origem | `date` |
+| valor | DOUBLE | Origem | `value`; nulo quando a fonte não publicou o ano |
+| unidade, status_observacao, casas_decimais | | Origem | `unit`, `obs_status`, `decimal` |
+
+`silver.wb_indicadores_rejeitados`: mesmas colunas e `motivo` (sem ISO3 ou ano fora do formato).
+
+## Referência (notebook `03_silver_referencia`)
+
+### silver.ref_paises_poligonos (chave: pais_ne_id)
+| Coluna | Tipo | Classe | Descrição |
+|---|---|---|---|
+| pais_ne_id | STRING | Origem | `ADM0_A3` |
+| iso_a3, iso_a3_eh, wb_a3 | STRING | Origem | `ISO_A3`, `ISO_A3_EH`, `WB_A3` (`-99` quando a fonte não tem código) |
+| nome, nome_pt | STRING | Origem | `NAME`, `NAME_PT` |
+| continente, regiao_wb, faixa_renda_ne | STRING | Origem | `CONTINENT`, `REGION_WB`, `INCOME_GRP` |
+| populacao_estimada_ne | DOUBLE | Origem | `POP_EST` (não usada nas medidas; a população vem do World Bank) |
+| tipo_geometria | STRING | Origem | Polygon ou MultiPolygon |
+| geometria_geojson | STRING | Origem | geometria remontada em GeoJSON para `st_geomfromgeojson` |
+
+## Ligação evento x país (notebook `03_silver_evento_pais`, ADR-012)
+
+### silver.eonet_geometria_pais (chave: geometria_id)
+| Coluna | Tipo | Classe | Descrição |
+|---|---|---|---|
+| geometria_id, evento_id | STRING | Origem | da `eonet_geometrias` |
+| pais_ne_id, iso_a3, wb_a3 | STRING | Cálculo | polígono que contém o ponto (`st_contains`); nulo = sem país |
+| paises_encontrados | INT | Cálculo | polígonos que contêm o ponto; mais de 1 é fronteira e fica o menor `pais_ne_id` (regra nossa) |

@@ -15,6 +15,7 @@
 | D-10 | 10/12/2026 | Tema Radar de eventos naturais: NASA EONET + NASA POWER + World Bank (ADR-010) | Freitas, cartão de decisão |
 | D-11 | 10/12/2026 | A API é livre e a ingestão roda dentro do Databricks (ADR-011) | Freitas |
 | D-12 | 10/12/2026 | Uma skill de documentação por API (World Bank, Open-Meteo, USGS, NASA EONET, NASA POWER) para validar e testar | Freitas |
+| D-13 | 10/12/2026 | ADR-012 aceita: país do evento pelo polígono do Natural Earth com `st_contains`; ponto fora de qualquer polígono fica Sem país | Freitas |
 
 ## Pendências
 | ID | Pergunta | Dono | Situação |
@@ -31,4 +32,4 @@
 | P-10 | Nomes dos parâmetros do POWER (T2M, T2M_MAX, T2M_MIN, PRECTOTCORR, WS10M, RH2M), comunidade e valor de dado ausente | notebook 00e | resolvida em 10/12/2026 (00e): todos aceitos com community=AG; ausente = -999.0 |
 | P-11 | Arquivo de fronteiras do Natural Earth: existe no caminho previsto, coluna com código ISO, licença | notebook 00e e página oficial | arquivo e colunas confirmados no 00e (177 países, `ISO_A3`, `WB_A3`); licença ainda A validar |
 | P-12 | Funções `st_contains`, `st_point` e `st_geomfromgeojson` no serverless da Free Edition | notebook 00e | resolvida em 10/12/2026: `st_contains` de um quadrado com um ponto no meio devolveu `true` (OB-24) |
-| P-13 | Ligação evento x país (ADR-012) | Freitas, depois do 00e | funções ST confirmadas (P-12); falta o OK do Freitas para a ADR-012 passar a aceita |
+| P-13 | Ligação evento x país (ADR-012) | Freitas, depois do 00e | resolvida em 10/12/2026: ADR-012 aceita (D-13) |

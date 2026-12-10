@@ -11,7 +11,9 @@
 | silver_power | 03_silver_power | bronze_power | catalogo |
 | ingestao_world_bank | 01_ingestao_api | setup | catalogo, fonte=world_bank, data_inicio, data_fim |
 | bronze_silver_world_bank | 02_bronze e 03_silver_world_bank | ingestao_world_bank | catalogo |
-| gold | 04_gold | silver_power, bronze_silver_world_bank | catalogo |
+| silver_referencia | 03_silver_referencia | setup (Landing da referência já carregada) | catalogo |
+| silver_evento_pais | 03_silver_evento_pais | silver_eonet, silver_referencia | catalogo, modo_carga |
+| gold | 04_gold | silver_power, bronze_silver_world_bank, silver_evento_pais | catalogo |
 | manutencao_delta | 05_manutencao_delta | gold | catalogo |
 | validacao | 06_validacao | manutencao_delta | catalogo |
 
