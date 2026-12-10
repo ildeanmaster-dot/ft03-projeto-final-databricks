@@ -117,10 +117,14 @@ def ingerir_power():
     if not spark.catalog.tableExists(alvo):
         print(f"{alvo} ainda não existe: rode o 03_silver_pontos_power antes")  # nada a fazer ainda
         return
-    if spark.catalog.tableExists(clima):  # já existe clima carregado: continua de onde parou
-        junta, ultima = f"LEFT JOIN (SELECT lat_ponto, lon_ponto, max(data) AS ultima FROM {clima} GROUP BY ALL) c USING (lat_ponto, lon_ponto)", "c.ultima"
-    else:  # primeira vez: nada carregado ainda
-        junta, ultima = "", "CAST(NULL AS DATE)"
+    padrao = r"_(-?[0-9.]+)_(-?[0-9.]+)_([0-9]{8})_([0-9]{8})\.json$"  # <lat>_<lon>_<inicio>_<fim>.json, nome gravado por esta função
+    ja_pedido = [f"""SELECT CAST(regexp_extract(arquivo, '{padrao}', 1) AS DOUBLE) AS lat_ponto, CAST(regexp_extract(arquivo, '{padrao}', 2) AS DOUBLE) AS lon_ponto,
+                            to_date(regexp_extract(arquivo, '{padrao}', 4), 'yyyyMMdd') AS ultima
+                     FROM {CATALOGO}.controle.arquivos WHERE entidade = 'power_clima_diario'"""]  # já está na Landing, mesmo sem Silver (OB-31)
+    if spark.catalog.tableExists(clima):
+        ja_pedido.append(f"SELECT lat_ponto, lon_ponto, max(data) AS ultima FROM {clima} GROUP BY ALL")  # já está na Silver
+    junta = f"LEFT JOIN (SELECT lat_ponto, lon_ponto, max(ultima) AS ultima FROM ({' UNION ALL '.join(ja_pedido)}) GROUP BY ALL) c USING (lat_ponto, lon_ponto)"
+    ultima = "c.ultima"  # último dia já pedido ou carregado do ponto
     limite = int(globals().get("MAX_PONTOS_ESCOLHIDO") or dbutils.widgets.get("max_pontos_power"))  # o 01d fixa o valor (OB-22); o Job usa o widget
     pontos = spark.sql(f"""
         SELECT a.lat_ponto, a.lon_ponto, coalesce(date_add({ultima}, 1), a.inicio) AS inicio, least(a.fim, current_date()) AS fim  -- continua de onde parou

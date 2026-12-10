@@ -15,7 +15,7 @@
 | silver_referencia | 03_silver_referencia | setup (Landing da referência já carregada) | catalogo |
 | silver_evento_pais | 03_silver_evento_pais | silver_eonet, silver_referencia | catalogo, modo_carga |
 | gold | 04_gold | silver_power, bronze_silver_world_bank, silver_evento_pais | catalogo |
-| manutencao_delta | 05_manutencao_delta | gold | catalogo |
+| manutencao_delta | 05_manutencao_delta | gold | catalogo, retencao_horas (padrão 168) |
 | validacao | 06_validacao | manutencao_delta | catalogo |
 
 - Nomes dos notebooks são a proposta atual e podem mudar na F1.

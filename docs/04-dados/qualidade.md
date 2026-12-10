@@ -12,3 +12,5 @@
 | RQ-08 | Ingestão | soma dos registros do World Bank igual ao `total` do cabeçalho | falha a tarefa |
 
 Cada regra terá um teste negativo (dado propositalmente ruim) antes da entrega.
+
+Implementação: notebook `06_validacao` (última tarefa do Job). Grava cada execução em `controle.validacoes` e falha a tarefa se uma regra crítica quebrar. Também confere a reconciliação entre camadas (REC-01 eventos Gold = Silver, REC-02 observações Gold = Silver, REC-03 toda geometria ligada ao país). RQ-04 e RQ-08 são avisos: RQ-08 conta também tentativas que depois deram certo.
