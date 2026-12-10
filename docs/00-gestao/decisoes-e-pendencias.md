@@ -5,22 +5,30 @@
 |---|---|---|---|
 | D-01 | 09/12/2026 | Nível alvo Pleno | coordenação do projeto |
 | D-02 | 09/12/2026 | Projeto novo, sem alterar os repositórios já entregues (energia-clima e sismos-clima) | regra do Freitas |
-| D-03 | 09/12/2026 | API do Banco Central: PTAX (Moedas, CotacaoMoedaPeriodo), Focus (ExpectativasMercadoAnuais) e SGS (ADR-001) | Freitas, cartão de decisão |
+| D-03 | 09/12/2026 | API do Banco Central (ADR-001). **Substituída pela D-10 em 10/12/2026** | Freitas, cartão de decisão |
 | D-04 | 09/12/2026 | Conta Databricks: Free Edition | Freitas |
-| D-05 | 09/12/2026 | GitHub: conta ildeanmaster-dot (a mesma do projeto anterior); push sai do Windows do Freitas | Freitas |
-| D-06 | 09/12/2026 | Pasta local: D:\Portifolio\FT03ProjetoFinalDatabricks | Freitas (unidade D) |
-| D-08 | 09/12/2026 | Manter o BCB; a extração roda no PC (mesmo código `src/ft03`) e envia o JSON bruto ao volume com `databricks fs cp`. Bronze em diante no Databricks (ADR-008) | Freitas, cartão de decisão |
-| D-09 | 09/12/2026 | Os JSON extraídos no PC sobem pelo Git (`dados/landing`) e o Job copia da Git folder para o volume, sem `databricks fs cp` (ADR-009) | Freitas |
+| D-05 | 09/12/2026 | GitHub: conta ildeanmaster-dot; push sai do Windows do Freitas | Freitas |
+| D-06 | 09/12/2026 | Pasta local: D:\Portifolio\FT03ProjetoFinalDatabricks | Freitas |
 | D-07 | 09/12/2026 | Repositório público novo `ildeanmaster-dot/ft03-projeto-final-databricks` | Freitas, cartão de decisão |
+| D-08 | 09/12/2026 | Extração do BCB no PC (ADR-008). **Revogada pela D-11 em 10/12/2026** | Freitas, cartão de decisão |
+| D-09 | 09/12/2026 | Landing pelo Git (ADR-009). **Revogada pela D-11 em 10/12/2026** | Freitas |
+| D-10 | 10/12/2026 | Tema Radar de eventos naturais: NASA EONET + NASA POWER + World Bank (ADR-010) | Freitas, cartão de decisão |
+| D-11 | 10/12/2026 | A API é livre e a ingestão roda dentro do Databricks (ADR-011) | Freitas |
+| D-12 | 10/12/2026 | Uma skill de documentação por API (World Bank, Open-Meteo, USGS, NASA EONET, NASA POWER) para validar e testar | Freitas |
 
 ## Pendências
 | ID | Pergunta | Dono | Situação |
 |---|---|---|---|
-| P-01 | Qual API? (ADR-001) | Freitas | resolvida (D-03) |
-| P-02 | Host do workspace Free Edition | Freitas | aberta |
-| P-03 | O serverless alcança `olinda.bcb.gov.br` e `api.bcb.gov.br`? | teste F0 | 09/12/2026: **não**, ConnectionError nos 4 endpoints. DNS bloqueia BCB, BrasilAPI e IBGE; só Open-Meteo e pypi passam (D-08) |
+| P-01 | Qual API? | Freitas | resolvida (D-10) |
+| P-02 | Host do workspace Free Edition | Freitas | resolvida (fica fora do Git) |
+| P-03 | O serverless alcança o BCB? | teste F0 | não (OB-07 a OB-10); tema trocado |
 | P-04 | Repositório novo ou o do Sismos x Clima? | Freitas | resolvida (D-07) |
 | P-05 | Pasta local do projeto | Freitas | resolvida (D-06) |
-| P-06 | Chave de negócio exata do Focus anual (`baseCalculo`, `IndicadorDetalhe`) | teste F1 | 09/12/2026: a chave `Indicador + IndicadorDetalhe + Data + DataReferencia + baseCalculo` não se repete em 14.488 linhas (OB-14, OB-15). `IndicadorDetalhe` vem vazio em todas. `baseCalculo` só tem 0 e 1; o significado de cada valor segue **A validar** na documentação oficial |
-| P-07 | A moeda da PTAX deve ser gravada dentro do arquivo, como o SGS faz com o código (`{"moeda": "USD", "dados": {...}}`)? Hoje só está no nome do arquivo (OB-16). Exige ajustar `extrair.py`, os testes e refazer a extração (cerca de 3 minutos) | Freitas | aberta; recomendação: sim |
-| P-08 | Os nomes das séries SGS (432 selic_meta, 433 ipca_mensal, 1 dolar_venda) conferem com o catálogo oficial do SGS? | teste F1 | A validar; os códigos responderam 200 e os valores parecem coerentes, mas o nome não foi conferido na fonte |
+| P-06 | Chave do Focus anual | teste F1 | cancelada em 10/12/2026 (BCB saiu); achados em OB-14 e OB-15 |
+| P-07 | Moeda da PTAX dentro do arquivo | Freitas | aprovada e feita no PC em 10/12/2026; cancelada com a saída do BCB |
+| P-08 | Nomes das séries SGS 432, 433 e 1 | teste F1 | cancelada (BCB saiu) |
+| P-09 | Nomes reais dos campos aninhados do EONET (`categories`, `sources`, `geometry`) | notebook 00e | A validar |
+| P-10 | Nomes dos parâmetros do POWER (T2M, T2M_MAX, T2M_MIN, PRECTOTCORR, WS10M, RH2M), comunidade e valor de dado ausente | notebook 00e | A validar |
+| P-11 | Arquivo de fronteiras do Natural Earth: existe no caminho previsto, coluna com código ISO, licença | notebook 00e e página oficial | A validar |
+| P-12 | Funções `st_contains`, `st_point` e `st_geomfromgeojson` no serverless da Free Edition | notebook 00e | A validar |
+| P-13 | Ligação evento x país (ADR-012) | Freitas, depois do 00e | aberta |

@@ -1,6 +1,6 @@
 # ADR-009: Transporte da landing pelo Git
 
-- Status: Aceita pelo Freitas em 09/12/2026
+- Status: **Revogada pela [ADR-011](ADR-011-ingestao-no-serverless.md) em 10/12/2026**
 - Data: 09/12/2026
 - Complementa: ADR-008
 

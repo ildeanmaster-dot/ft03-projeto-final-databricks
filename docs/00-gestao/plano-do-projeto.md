@@ -1,45 +1,63 @@
 # Plano do projeto
 
-Versão 0.1, 09/12/2026.
+Versão 0.2, 10/12/2026. A versão 0.1 (Banco Central) foi substituída: ver ADR-010 e ADR-011.
 
 ## 1. Objetivo
-Entregar um pipeline end-to-end no Databricks que atenda o escopo **Pleno** do enunciado: ingestão resiliente de API REST com vários endpoints relacionados, medalhão no Unity Catalog, carga incremental idempotente, recursos Delta, Job parametrizado e (opcional) AI/BI Dashboard.
+Entregar um pipeline end-to-end no Databricks que atenda o escopo **Pleno** do enunciado:
+- ingestão resiliente de API REST com vários endpoints relacionados, rodando dentro do Databricks;
+- medalhão no Unity Catalog;
+- carga incremental idempotente;
+- recursos Delta (Time Travel, OPTIMIZE, VACUUM);
+- Job parametrizado;
+- AI/BI Dashboard (opcional).
 
-## 2. Escolha da API
-Decidido em 09/12/2026 (D-03): **Banco Central do Brasil** (Olinda OData + SGS). Detalhes e comparação em [ADR-001](../02-arquitetura/adr/ADR-001-escolha-da-api.md).
+## 2. Tema e APIs
+Decidido em 10/12/2026 (D-10): **Radar de eventos naturais**. Comparação em [ADR-010](../02-arquitetura/adr/ADR-010-radar-de-eventos-naturais.md).
 
-| Opção | Endpoints | Aninhamento | Incremental | Pontos fortes | Pontos fracos |
-|---|---|---|---|---|---|
-| **A. BCB (recomendada)** | PTAX `Moedas` (dimensão) + `CotacaoMoedaPeriodo` (fato) + Focus `ExpectativasMercadoAnuais` (fato) + SGS (séries realizadas) | OData `value[]`, metadados `@odata.context`; SGS em lista | `$filter` por data, `$top`/`$skip`, janela de datas no SGS | API citada pelo instrutor (caso real na Petrobras), relação dimensão/fato natural, volume alto no Focus, domínio novo para ele | JSON pouco profundo; precisa de chamada por moeda (é justamente a relação) |
-| B. IBGE (Localidades + Agregados/SIDRA) | estados, municípios, agregados com séries | muito aninhado (`resultados[].series[].serie{periodo:valor}`) | por período e localidade | skill `ibge-apis-docs` pronta, aninhamento forte | limite real ~50 mil valores (HTTP 500), sem paginação de verdade, incremental fraco (dados anuais/mensais) |
-| C. Open-Meteo (várias cidades) | archive + forecast | arrays paralelos | janela de datas | conhecida do projeto anterior | repete o projeto Sismos x Clima; só uma entidade de verdade |
+| API | Papel | Host (200 no serverless em 10/12/2026) |
+|---|---|---|
+| NASA EONET v3 | eventos naturais (incêndios, tempestades, vulcões, gelo) e suas dimensões | eonet.gsfc.nasa.gov |
+| NASA POWER (Daily) | clima diário no ponto e no período de cada evento | power.larc.nasa.gov |
+| World Bank Indicators v2 | países e indicadores (população, PIB per capita) | api.worldbank.org |
+| Natural Earth (arquivo de referência) | polígonos de países para ligar evento e país (ADR-012, proposta) | raw.githubusercontent.com |
 
-## 3. Entidades (opção A)
+## 3. Entidades
+Nomes de campos marcados (A validar) dependem do notebook 00e.
+
 | Entidade | Endpoint | Papel | Chave de negócio | Incremental |
 |---|---|---|---|---|
-| moedas | PTAX `Moedas` | dimensão | `simbolo` | carga completa pequena, MERGE com hash |
-| cotacoes_ptax | PTAX `CotacaoMoedaPeriodo(moeda, dataInicial, dataFinalCotacao)` | fato | `moeda` + `dataHoraCotacao` + `tipoBoletim` | janela desde a última `dataHoraCotacao` (watermark) |
-| expectativas_focus | Expectativas `ExpectativasMercadoAnuais` | fato | `Indicador` + `IndicadorDetalhe` + `Data` + `DataReferencia` + `baseCalculo` (A validar) | `$filter=Data ge 'watermark'` + paginação `$top/$skip` |
-| series_sgs | SGS `bcdata.sgs.{codigo}/dados` (IPCA 433, Selic meta 432, dólar 1; códigos A validar) | fato realizado | `codigo_serie` + `data` | `dataInicial`/`dataFinal` |
+| eonet_categorias | `/api/v3/categories` | dimensão | `id` | carga completa pequena, MERGE |
+| eonet_fontes | `/api/v3/sources` | dimensão | `id` | carga completa pequena, MERGE |
+| eonet_eventos | `/api/v3/events?status=all&start=&end=` | fato (aninhado: `categories[]`, `sources[]`, `geometry[]`) | `id` do evento | janela de datas desde a watermark menos sobreposição, MERGE por `id` |
+| eonet_eventos_abertos | `/api/v3/events?status=open` | atualização dos eventos ainda abertos | `id` | toda execução, MERGE por `id` (evento ganha geometria nova ou fecha) |
+| power_clima_diario | `/api/temporal/daily/point` | fato | ponto (lat, lon arredondados) + data | só pontos e dias de eventos novos ou abertos, lidos da Silver de eventos |
+| wb_paises | `/v2/country` | dimensão | `id` (ISO 3 letras, A validar) | carga completa, MERGE |
+| wb_indicadores | `/v2/country/all/indicator/{codigo}` | fato | país + indicador + ano | recorte por `date`, MERGE (valores antigos podem ser revisados) |
+| ref_paises_poligonos | arquivo GeoJSON do Natural Earth | referência | código ISO (A validar) | carga única, só repete se o arquivo mudar |
 
-Relacionamentos: moeda -> cotações; indicador Focus (ex.: IPCA, Selic, Câmbio) -> série realizada do SGS; a dimensão de calendário liga tudo pela data.
+Relacionamentos:
+- evento -> categoria e evento -> fonte (muitos para muitos, tabelas ponte);
+- evento -> geometrias (1 para muitos, por data);
+- geometria -> clima do ponto e do dia;
+- evento -> país (ADR-012) -> indicadores do país.
 
-## 4. Desenho das camadas
+## 4. Camadas
 | Camada | Objeto | Conteúdo |
 |---|---|---|
-| Landing | volume `ft03_final.landing.raw` | JSON exatamente como veio, em `/{entidade}/ano=AAAA/mes=MM/dia=DD/{entidade}_{timestamp}_{pagina}.json` |
-| Bronze | `ft03_final.bronze.<entidade>` | leitura dos JSON com PySpark, estrutura original + `_ingestao_ts`, `_arquivo_origem` (`_metadata.file_path`), `_lote_id`, `_data_extracao` |
-| Silver | `ft03_final.silver.<entidade>` | snake_case, tipos corretos, explode do `value[]`, nulos tratados, dedup por chave de negócio, **MERGE** (upsert idempotente) |
-| Gold | `ft03_final.gold.*` | estrela: `dim_moeda`, `dim_indicador`, `dim_calendario`, `fato_cotacao_diaria`, `fato_expectativa`; agregados para as perguntas de negócio; comentários em tabelas e colunas |
-| Controle | `ft03_final.controle.watermark` e `controle.execucoes` | última data carregada por entidade e log de cada execução (status HTTP, páginas, linhas) |
+| Landing | volume `ft03_final.landing.raw` | JSON como veio, em `/{fonte}_{entidade}/ano=AAAA/mes=MM/dia=DD/{entidade}_{timestamp}_{parte}.json` |
+| Bronze | `ft03_final.bronze.<fonte>_<entidade>` | JSON lido com PySpark, estrutura original + `_ingestao_ts`, `_arquivo_origem` (`_metadata.file_path`), `_lote_id` |
+| Silver | `ft03_final.silver.*` | snake_case, tipos, explode das listas, nulos tratados, dedup, **MERGE** |
+| Gold | `ft03_final.gold.*` | estrela com dimensões e fatos, agregados das perguntas de negócio, comentários |
+| Controle | `ft03_final.controle.watermark` e `controle.execucoes` | watermark por entidade e log de cada execução (status HTTP, tentativas, linhas) |
 
-Mistura PySpark e SQL (pedido do instrutor, com justificativa na apresentação): ingestão e Bronze em Python/PySpark (HTTP e leitura de arquivos), Silver em PySpark (explode, window para dedup, `DeltaTable.merge`), Gold em Spark SQL (modelagem e agregação legíveis), manutenção Delta em SQL. Ver [ADR-006](../02-arquitetura/adr/ADR-006-pyspark-e-sql.md).
+PySpark e SQL (ADR-006):
+- ingestão e Bronze em Python (HTTP e leitura de arquivos);
+- Silver em PySpark (explode, janela para dedup, `DeltaTable.merge`);
+- ligação com país e Gold em Spark SQL (funções ST e modelagem legível);
+- manutenção Delta em SQL.
 
-## 5. Equipe
-Ver [equipe.md](equipe.md).
+## 5. Equipe e cronograma
+Ver [equipe.md](equipe.md) e [cronograma.md](cronograma.md).
 
-## 6. Cronograma
-Ver [cronograma.md](cronograma.md).
-
-## 7. Primeiro passo técnico (Fase 0)
-Antes de qualquer código: no workspace, uma célula com `requests.get` para cada domínio (`olinda.bcb.gov.br`, `api.bcb.gov.br`) com timeout. O enunciado avisa que o serverless restringe portas e protocolos. Se algum domínio falhar, levar ao instrutor (orientação dada na reunião) e decidir o plano B.
+## 6. Próximo passo técnico
+Rodar o notebook `00e_descoberta_formato_apis` para confirmar os nomes de campos, o formato do POWER, o arquivo de fronteiras e as funções ST. Depois disso: `00_setup` e `01_ingestao_api`.

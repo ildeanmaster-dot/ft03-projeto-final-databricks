@@ -1,6 +1,6 @@
 # ADR-008: Extração do BCB fora do serverless
 
-- Status: Aceita pelo Freitas em 09/12/2026
+- Status: **Revogada pela [ADR-011](ADR-011-ingestao-no-serverless.md) em 10/12/2026**
 - Data: 09/12/2026
 
 ## Contexto

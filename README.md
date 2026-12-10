@@ -1,6 +1,6 @@
 # FT03 Projeto Final: Pipeline End-to-End no Databricks
 
-> Status: **planejamento** (09/12/2026). API escolhida: Banco Central (ver [ADR-001](docs/02-arquitetura/adr/ADR-001-escolha-da-api.md)).
+> Status: **planejamento** (10/12/2026). Tema: **Radar de eventos naturais**, com NASA EONET, NASA POWER e World Bank (ver [ADR-010](docs/02-arquitetura/adr/ADR-010-radar-de-eventos-naturais.md)). A ingestão roda dentro do Databricks.
 
 Pipeline de dados ponta a ponta no Databricks: ingestão resiliente via API REST, arquitetura medalhão (Landing, Bronze, Silver, Gold) no Unity Catalog, Delta Lake e orquestração por Lakeflow Jobs.
 
@@ -25,14 +25,14 @@ Pipeline de dados ponta a ponta no Databricks: ingestão resiliente via API REST
 ├── src/ft03/                  # código Python reaproveitado pelos notebooks
 │   ├── config.py              # catálogo, schemas, caminhos do volume
 │   ├── http_client.py         # sessão HTTP, retry com backoff, timeout, status
-│   ├── paginacao.py           # paginação ($top/$skip) e janelas de data
+│   ├── fontes.py              # endpoints e recortes de EONET, POWER e World Bank
 │   ├── landing.py             # grava JSON bruto em entidade/ano/mes/dia
 │   └── controle.py            # watermark (última data carregada por entidade)
 ├── notebooks/
 │   ├── 00_setup.sql           # catálogo, schemas, volume, tabela de controle
-│   ├── 01_ingestao_api.py     # API -> Landing (widgets: data_inicio, data_fim, modo_carga)
+│   ├── 01_ingestao_api.py     # API -> Landing (widgets: fonte, data_inicio, data_fim, modo_carga)
 │   ├── 02_bronze.py           # Landing -> Bronze (metadados de auditoria)
-│   ├── 03_silver.py           # Bronze -> Silver (tipagem, dedup, MERGE)
+│   ├── 03_silver_*.py         # Bronze -> Silver por fonte (tipagem, explode, dedup, MERGE)
 │   ├── 04_gold.sql            # Silver -> Gold (estrela + agregados)
 │   ├── 05_manutencao_delta.sql# OPTIMIZE, VACUUM, DESCRIBE HISTORY, time travel
 │   └── 06_validacao.py        # conferência de cada camada (só leitura)

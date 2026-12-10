@@ -1,3 +1,2 @@
-# Fim de linha LF no repositório (o Databricks grava notebooks em LF); scripts do PowerShell em CRLF
+# Fim de linha LF em todo o repositório (o Databricks grava notebooks em LF e pede para não usar eol=crlf)
 * text=auto eol=lf
-*.ps1 text eol=crlf

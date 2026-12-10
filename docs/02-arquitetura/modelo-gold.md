@@ -2,22 +2,32 @@
 
 ```mermaid
 erDiagram
-  dim_calendario ||--o{ fato_cotacao_diaria : data
-  dim_moeda ||--o{ fato_cotacao_diaria : moeda
-  dim_calendario ||--o{ fato_expectativa : data
-  dim_indicador ||--o{ fato_expectativa : indicador
-  dim_indicador ||--o{ fato_realizado : indicador
+  dim_categoria ||--o{ ponte_evento_categoria : categoria
+  fato_evento ||--o{ ponte_evento_categoria : evento
+  dim_fonte ||--o{ ponte_evento_fonte : fonte
+  fato_evento ||--o{ ponte_evento_fonte : evento
+  fato_evento ||--o{ fato_evento_observacao : evento
+  dim_calendario ||--o{ fato_evento_observacao : data
+  dim_pais ||--o{ fato_evento : pais
+  dim_pais ||--o{ fato_indicador_pais : pais
+  dim_calendario ||--o{ fato_clima_ponto_dia : data
 ```
 
 | Tabela | Grão | Principais colunas |
 |---|---|---|
-| dim_moeda | 1 linha por moeda | simbolo, nome, tipo_moeda |
-| dim_indicador | 1 linha por indicador | indicador, unidade, codigo_sgs |
-| dim_calendario | 1 linha por dia | data, ano, mes, dia_util |
-| fato_cotacao_diaria | moeda x dia (boletim de fechamento) | cotacao_compra, cotacao_venda, spread, variacao_dia_pct, variacao_mes_pct |
-| fato_expectativa | indicador x data da pesquisa x ano de referência | mediana, media, desvio_padrao, minimo, maximo, numero_respondentes |
-| fato_realizado | indicador x período | valor |
-| agg_volatilidade_moeda | moeda x mês | desvio_variacao, ranking |
-| agg_erro_expectativa | indicador x ano de referência x data | mediana_focus, valor_realizado, erro_absoluto |
+| dim_categoria | 1 linha por categoria EONET | categoria_id, titulo, descricao |
+| dim_fonte | 1 linha por fonte EONET | fonte_id, titulo, url |
+| dim_pais | 1 linha por país do World Bank | iso3, nome, regiao, faixa_renda |
+| dim_calendario | 1 linha por dia | data, ano, mes, trimestre |
+| fato_evento | 1 linha por evento | evento_id, titulo, data_inicio, data_fim, aberto, duracao_dias, iso3 |
+| ponte_evento_categoria | evento x categoria | evento_id, categoria_id |
+| ponte_evento_fonte | evento x fonte | evento_id, fonte_id |
+| fato_evento_observacao | evento x data da geometria | evento_id, data, longitude, latitude, magnitude_valor, magnitude_unidade |
+| fato_clima_ponto_dia | ponto x dia | lat_ponto, lon_ponto, data, temp_max, temp_min, temp_media, chuva_mm, vento, umidade |
+| fato_indicador_pais | país x indicador x ano | iso3, indicador, ano, valor |
+| agg_eventos_categoria_mes | categoria x mês | eventos_iniciados, eventos_fechados |
+| agg_anomalia_clima_evento | evento | temp_max_evento, temp_max_30d_antes, chuva_evento, chuva_30d_antes |
+| agg_eventos_pais | país x ano | eventos, eventos_por_milhao_hab, faixa_renda |
 
-Nomes de colunas da fonte: A validar na F1.
+- Nomes de colunas da fonte: A validar no 00e.
+- O ponto do clima é a coordenada arredondada para a grade usada na extração. O passo de arredondamento é uma regra nossa e fica documentado na Silver.

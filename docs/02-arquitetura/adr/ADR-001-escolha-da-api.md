@@ -1,6 +1,6 @@
 # ADR-001: Escolha da API
 
-- Status: Aceita pelo Freitas em 09/12/2026
+- Status: **Substituída pela [ADR-010](ADR-010-radar-de-eventos-naturais.md) em 10/12/2026**
 - Data: 09/12/2026
 
 ## Contexto

@@ -1,10 +1,12 @@
 # Perguntas de negócio (mínimo 4, seção 3.4)
 
-| # | Pergunta | Tabela Gold prevista |
-|---|---|---|
-| PN-01 | Como evoluiu a PTAX de fechamento por moeda, com variação diária e acumulada no mês? | `fato_cotacao_diaria` |
-| PN-02 | Quais moedas tiveram maior volatilidade (desvio padrão da variação diária) no período? | `agg_volatilidade_moeda` |
-| PN-03 | Qual o spread médio entre compra e venda por moeda e tipo de boletim? | `fato_cotacao_diaria` |
-| PN-04 | Quanto a mediana do Focus para IPCA e Selic do ano se afastou do valor realizado? | `agg_erro_expectativa` |
-| PN-05 | As projeções convergiram ao longo do ano (queda do desvio padrão entre instituições)? | `fato_expectativa` |
-| PN-06 | O câmbio esperado no Focus para o fim do ano bate com a PTAX realizada? | `agg_erro_expectativa` |
+| # | Pergunta | Tabela Gold prevista | Depende de |
+|---|---|---|---|
+| PN-01 | Quantos eventos começam por categoria e por mês, e qual a tendência? | `fato_evento`, `agg_eventos_categoria_mes` | EONET |
+| PN-02 | Quanto tempo cada categoria de evento fica ativa (duração média e mediana) e quais eventos duraram mais (ranking)? | `fato_evento` | EONET |
+| PN-03 | Nos dias de evento, o clima no local foi diferente dos 30 dias anteriores no mesmo ponto (temperatura máxima, chuva, vento)? | `fato_clima_ponto_dia`, `agg_anomalia_clima_evento` | EONET + POWER |
+| PN-04 | Quais países concentram mais eventos por milhão de habitantes, e como isso varia por faixa de renda? | `agg_eventos_pais`, `dim_pais` | EONET + World Bank + ADR-012 |
+| PN-05 | Quais tempestades tiveram maior magnitude registrada e como a magnitude evoluiu ao longo do evento? | `fato_evento_observacao` | EONET (magnitude, A validar) |
+| PN-06 | Quais eventos estão abertos agora e há quantos dias? | `fato_evento` | EONET |
+
+A PN-04 depende da ADR-012. Se a ligação com país não for possível, ela é trocada por uma visão por região geográfica definida pela própria consulta (`bbox`), sem atribuir país.
