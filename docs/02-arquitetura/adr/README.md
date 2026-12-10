@@ -10,3 +10,4 @@
 | [ADR-006](ADR-006-pyspark-e-sql.md) | Divisão entre PySpark e SQL | Aceita |
 | [ADR-007](ADR-007-job-com-notebooks.md) | Orquestração por Lakeflow Job com notebooks | Aceita |
 | [ADR-008](ADR-008-extracao-fora-do-serverless.md) | Extração do BCB fora do serverless | Aceita |
+| [ADR-009](ADR-009-landing-via-git.md) | Transporte da landing pelo Git | Aceita |

@@ -6,5 +6,6 @@ _local/
 __pycache__/
 *.pyc
 .venv/
-.vscode/
+.pytest_tmp/
 insumos/*.pdf
+.databricks/

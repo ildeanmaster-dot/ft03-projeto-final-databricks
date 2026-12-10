@@ -1,0 +1,10 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "1. Criar ambiente Python (.venv)", "type": "shell", "command": "py -3.12 -m venv .venv", "problemMatcher": [] },
+    { "label": "2. Instalar dependências", "type": "shell", "command": ".venv\\Scripts\\python -m pip install -r requirements.txt", "problemMatcher": [] },
+    { "label": "3. Rodar testes", "type": "shell", "command": ".venv\\Scripts\\python -m pytest -q", "group": "test", "problemMatcher": [] },
+    { "label": "4. Extrair BCB (incremental)", "type": "shell", "command": ".\\scripts\\extrair.ps1", "problemMatcher": [] },
+    { "label": "5. Ver o que vai para o Git", "type": "shell", "command": "git status --short", "problemMatcher": [] }
+  ]
+}
