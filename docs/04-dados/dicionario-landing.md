@@ -1,6 +1,6 @@
 # Dicionário de dados: Landing
 
-Volume `ft03_final.landing.raw`. Cada arquivo é a resposta da API intacta. Pastas por data de extração (`ano=AAAA/mes=MM/dia=DD`).
+Volume `ft03_final.landing.raw`. Cada arquivo tem o conteúdo da resposta da API sem alteração de campo ou valor; o JSON é regravado com `json.dumps`, por isso o tamanho em bytes difere do original (OB-23). Pastas por data de extração (`ano=AAAA/mes=MM/dia=DD`).
 
 | Entidade (pasta) | Origem | Um arquivo por | Estrutura (00e, 10/12/2026) |
 |---|---|---|---|

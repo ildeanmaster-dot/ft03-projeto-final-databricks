@@ -42,7 +42,7 @@ Job: 00_setup, 01_ingestao_api (widget `fonte` = eonet, power, world_bank), 02_b
 ## Onde está cada coisa
 - `src/ft03/`: `config.py` (endereços e parâmetros), `http_client.py` (retry, Retry-After, backoff, 200 sem JSON repete), `fontes.py` (cada endpoint, janelas, paginação do World Bank com conferência do total, grade do POWER), `landing.py` (grava o JSON intacto no volume).
 - `tests/`: 18 testes (`test_http_client.py`, `test_fontes.py`).
-- `notebooks/`: 00 a 00e (testes de rede e descoberta), `00_setup.sql` (catálogo, volume, controle.watermark, controle.execucoes, controle.arquivos), `01_ingestao_api.py` (widget `fonte`).
+- `notebooks/`: 00 a 00e (testes de rede e descoberta), `00_setup.sql` (catálogo, volume, controle.watermark, controle.execucoes, controle.arquivos), `01_ingestao_api.py` (widget `fonte`, usado pelo Job) e `01a`, `01b`, `01c` (fonte fixa + `%run`, para rodar à mão; OB-22).
 - A tarefa 4 do VS Code (extrair BCB) ficou obsoleta.
 - `docs/`: 00-gestao, 01-negocio, 02-arquitetura (ADR-001 a 012), 03-fontes (uma página por API), 04-dados, 05-operacao, 06-apresentacao.
 

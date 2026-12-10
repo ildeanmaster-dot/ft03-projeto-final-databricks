@@ -15,6 +15,8 @@
 # MAGIC | `world_bank` | países e indicadores (população, PIB per capita) no recorte de anos |
 # MAGIC | `referencia` | polígonos de países do Natural Earth (uma vez; de novo só com `modo_carga=reprocessar`) |
 # MAGIC | `power` | clima diário dos pontos dos eventos (depende da Silver do EONET, fase F3) |
+# MAGIC
+# MAGIC Para rodar à mão sem mexer em widget, abra `01a_ingestao_eonet`, `01b_ingestao_world_bank` ou `01c_ingestao_referencia` e clique em Run all. O valor de um widget fica salvo: mudar o padrão no código não troca o valor já escolhido (OB-22).
 
 # COMMAND ----------
 
@@ -26,7 +28,7 @@ dbutils.widgets.text("data_fim", "")  # vazio: hoje
 dbutils.widgets.dropdown("modo_carga", "incremental", ["incremental", "reprocessar"])  # reprocessar exige data_inicio
 dbutils.widgets.text("max_pontos_power", "50")  # limite de pontos pedidos ao POWER por execução
 CATALOGO = dbutils.widgets.get("catalogo")  # lido uma vez
-FONTE = dbutils.widgets.get("fonte")  # idem
+FONTE = globals().get("FONTE_ESCOLHIDA") or dbutils.widgets.get("fonte")  # os notebooks 01a, 01b e 01c fixam a fonte antes do %run; o Job usa o widget
 MODO = dbutils.widgets.get("modo_carga")  # idem
 print(CATALOGO, FONTE, MODO)  # conferência rápida
 
