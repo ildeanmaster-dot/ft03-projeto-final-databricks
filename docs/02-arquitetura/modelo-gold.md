@@ -1,4 +1,4 @@
-# Modelo da Gold (proposta)
+# Modelo da Gold
 
 ```mermaid
 erDiagram
@@ -17,7 +17,7 @@ erDiagram
 |---|---|---|
 | dim_categoria | 1 linha por categoria EONET | categoria_id, titulo, descricao |
 | dim_fonte | 1 linha por fonte EONET | fonte_id, titulo, url |
-| dim_pais | 1 linha por país do World Bank | iso3, nome, regiao, faixa_renda |
+| dim_pais | 1 linha por país do Natural Earth | pais_ne_id, nome_pt, wb_pais_id, regiao, faixa_renda |
 | dim_calendario | 1 linha por dia | data, ano, mes, trimestre |
 | fato_evento | 1 linha por evento | evento_id, titulo, data_inicio, data_fim, aberto, duracao_dias, iso3 |
 | ponte_evento_categoria | evento x categoria | evento_id, categoria_id |
@@ -27,7 +27,7 @@ erDiagram
 | fato_indicador_pais | país x indicador x ano | iso3, indicador, ano, valor |
 | agg_eventos_categoria_mes | categoria x mês | eventos_iniciados, eventos_fechados |
 | agg_anomalia_clima_evento | evento | temp_max_evento, temp_max_30d_antes, chuva_evento, chuva_30d_antes |
-| agg_eventos_pais | país x ano | eventos, eventos_por_milhao_hab, faixa_renda |
+| agg_eventos_pais_ano | país x ano | eventos, populacao, eventos_por_milhao_hab, faixa_renda |
 
-- Nomes de colunas da fonte: A validar no 00e.
+- Implementado no notebook `04_gold` em 10/12/2026; colunas e regras em `docs/04-dados/dicionario-gold.md`.
 - O ponto do clima é a coordenada arredondada para a grade usada na extração. O passo de arredondamento é uma regra nossa e fica documentado na Silver.
