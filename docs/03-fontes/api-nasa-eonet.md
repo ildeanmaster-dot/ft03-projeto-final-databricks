@@ -17,10 +17,12 @@ Fonte oficial: https://eonet.gsfc.nasa.gov/docs/v3 (lida em 10/12/2026). Sem cha
 - Paginação por página ou deslocamento: não documentada. O recorte é feito por janela de datas (ex.: 1 mês por chamada).
 - Campos do evento (doc): `id`, `title`, `description`, `link`, `closed`, `categories[]`, `sources[]`, `geometry[]`.
 - Em `geometry[]`: data, ponto ou polígono, `magnitudeValue`, `magnitudeUnit`.
-- Nomes exatos dentro das listas: A validar no 00e (P-09).
+- Confirmado no 00e (10/12/2026): evento `categories, closed, description, geometry, id, link, sources, title`; `categories[]` com `id, title`; `sources[]` com `id, url`; `geometry[]` com `coordinates, date, magnitudeUnit, magnitudeValue, type`.
+- Dimensões no 00e: `/categories` 13 itens (`description, id, layers, link, title`); `/sources` 33 itens (`id, link, source, title`); `/magnitudes` 11 itens (`description, id, link, name, unit`).
 - Limite de taxa: não publicado.
 
 ## Testes
 | Data | Notebook | Resultado |
 |---|---|---|
 | 10/12/2026 | 00d | `events` e `categories` com 200 em cerca de 0,5 s |
+| 10/12/2026 | 00e | janela `status=all` de 01 a 07/11/2026 e `status=open`: 200 em até 1,1 s; estrutura acima |

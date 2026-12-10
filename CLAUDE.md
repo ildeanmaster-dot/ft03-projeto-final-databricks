@@ -39,14 +39,14 @@ Job: 00_setup, 01_ingestao_api (widget `fonte` = eonet, power, world_bank), 02_b
 - Nas fases: databricks-performance-tuning (F5), curso-aibi-dashboards-databricks (F7).
 
 ## Onde está cada coisa
-- `src/ft03/http_client.py`: cliente HTTP reaproveitado (retry, Retry-After, backoff, intervalo mínimo).
-- `src/ft03/config.py`, `extrair.py`, `controle.py`, `landing.py` e `tests/`: ainda escritos para o BCB; serão adaptados na F1.
-- `scripts/extrair.ps1`, `dados/landing/` e `notebooks/01_landing_git_para_volume.py`: obsoletos (ADR-011), a remover com `git rm`.
-- `notebooks/`: 00 a 00d (testes de rede), 00e (descoberta do formato real), 00_setup.sql.
+- `src/ft03/`: `config.py` (endereços e parâmetros), `http_client.py` (retry, Retry-After, backoff, 200 sem JSON repete), `fontes.py` (cada endpoint, janelas, paginação do World Bank com conferência do total, grade do POWER), `landing.py` (grava o JSON intacto no volume).
+- `tests/`: 18 testes (`test_http_client.py`, `test_fontes.py`).
+- `notebooks/`: 00 a 00e (testes de rede e descoberta), `00_setup.sql` (catálogo, volume, controle.watermark, controle.execucoes, controle.arquivos), `01_ingestao_api.py` (widget `fonte`).
+- A tarefa 4 do VS Code (extrair BCB) ficou obsoleta.
 - `docs/`: 00-gestao, 01-negocio, 02-arquitetura (ADR-001 a 012), 03-fontes (uma página por API), 04-dados, 05-operacao, 06-apresentacao.
 
 ## Cronograma
 F1 ingestão (até 13/12), F2 Bronze (14/12), F3 Silver com MERGE (15 a 17/12), F4 Gold (18 a 19/12), F5 Delta (20/12), F6 Job (21 a 22/12), F7 dashboard opcional (23/12), F8 docs (26 a 27/12), F9 ensaio (28 a 29/12), entrega 30/12 até 12h.
 
 ## A validar (próximos testes)
-P-09 a P-13 em `docs/00-gestao/decisoes-e-pendencias.md`: campos aninhados do EONET, parâmetros e valor ausente do POWER, arquivo de fronteiras e licença, funções ST no serverless, decisão da ADR-012. Também: `CREATE WIDGET` + `IDENTIFIER(:catalogo || ...)` no 00_setup.sql.
+P-11 a P-13 em `docs/00-gestao/decisoes-e-pendencias.md`: licença do Natural Earth, funções ST no serverless, decisão da ADR-012. Também: como separar país de agregado no World Bank (RQ-07). Também: `CREATE WIDGET` + `IDENTIFIER(:catalogo || ...)` no 00_setup.sql.

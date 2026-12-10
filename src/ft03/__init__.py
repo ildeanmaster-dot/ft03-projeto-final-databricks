@@ -1,1 +1,1 @@
-"""Pacote do projeto final FT03: extração resiliente da API do Banco Central."""
+"""Pacote do projeto final FT03: Radar de eventos naturais."""

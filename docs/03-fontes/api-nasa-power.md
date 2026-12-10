@@ -17,9 +17,12 @@ Sem autenticação.
 ## Como o projeto usa
 - Um pedido por ponto: coordenada do evento arredondada (regra nossa, passo A validar contra a resolução da fonte).
 - Período: 30 dias antes do início do evento até o fim (ou hoje, se aberto), para a PN-03.
-- Parâmetros previstos: T2M, T2M_MAX, T2M_MIN, PRECTOTCORR, WS10M, RH2M. Nomes e comunidade: A validar no 00e (P-10).
+- Parâmetros: T2M, T2M_MAX, T2M_MIN, PRECTOTCORR, WS10M, RH2M, com `community=AG`: todos aceitos no 00e (P-10 resolvida).
+- Resposta (00e): raiz `geometry, header, messages, parameters, properties, times, type`; `properties.parameter` com um objeto por parâmetro e chave de data AAAAMMDD.
+- `header.fill_value` = -999.0 (dado ausente, vira nulo na Silver, RQ-05); `header.time_standard` = LST por padrão; fontes `GEOSIT` e `POWER`; versão da API v2.10.5.
 
 ## Testes
 | Data | Notebook | Resultado |
 |---|---|---|
 | 10/12/2026 | 00d | 200 em 0,19 s; resposta `type: Feature` com `geometry` Point e `properties.parameter` |
+| 10/12/2026 | 00e | 6 parâmetros, 7 dias: 200 em 0,61 s, 1.562 bytes, `messages` vazio |
