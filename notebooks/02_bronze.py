@@ -43,6 +43,9 @@ ESQ_EONET_EVENTOS = ("title string, description string, link string, events arra
                      "link: string, closed: string, categories: array<struct<id: string, title: string>>, "
                      "sources: array<struct<id: string, url: string>>, geometry: array<struct<magnitudeValue: double, "
                      "magnitudeUnit: string, date: string, type: string, coordinates: string>>>>")  # coordinates em texto: Point e Polygon têm formatos diferentes (OB-25)
+ESQ_POWER = ("type string, geometry struct<type: string, coordinates: array<double>>, "
+             "properties struct<parameter: map<string, map<string, double>>>, header struct<fill_value: double, time_standard: string>, "
+             "messages array<string>, parameters map<string, struct<units: string, longname: string>>")  # datas viram chaves de mapa, não colunas
 REG_INDICADORES = ("array<struct<indicator: struct<id: string, value: string>, country: struct<id: string, value: string>, "
                    "countryiso3code: string, date: string, value: double, unit: string, obs_status: string, decimal: int>>")  # /indicator
 
@@ -74,6 +77,8 @@ def ler(entidade, caminhos):  # lê os arquivos conforme o formato da entidade
             F.from_json(partes[0], CAB_WB).alias("cabecalho"),  # page, pages, per_page, total
             F.from_json(partes[1], esquema).alias("registros"),  # lista de países ou de valores
             "_metadata"))
+    if entidade == "power_clima_diario":  # sem schema, cada dia viraria uma coluna (centenas, diferentes por arquivo)
+        return com_auditoria(spark.read.schema(ESQ_POWER).json(caminhos).select("*", "_metadata"))
     if entidade == "eonet_eventos":  # schema explícito: sem ele o tipo de coordinates muda conforme o lote (OB-25)
         return com_auditoria(spark.read.schema(ESQ_EONET_EVENTOS).json(caminhos).select("*", "_metadata"))
     return com_auditoria(spark.read.json(caminhos).select("*", "_metadata"))  # objeto JSON por arquivo; listas ficam aninhadas
