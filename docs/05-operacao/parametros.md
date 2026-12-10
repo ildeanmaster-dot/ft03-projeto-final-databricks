@@ -7,4 +7,4 @@
 | data_inicio | vazio (usa watermark) | início da janela |
 | data_fim | vazio (hoje) | fim da janela |
 | modo_carga | incremental | `incremental` usa watermark; `reprocessar` usa a janela informada |
-| max_pontos_power | 50 (valor inicial, a ajustar) | limite de pontos pedidos ao POWER por execução |
+| max_pontos_power | 50 no widget; 200 no `01d` à mão | limite de pontos pedidos ao POWER por execução (recorte da D-14: cerca de 1.380 pontos no total) |

@@ -99,3 +99,28 @@ Depois do MERGE, `controle.watermark` (entidade `eonet_eventos`) recebe o maior 
 | geometria_id, evento_id | STRING | Origem | da `eonet_geometrias` |
 | pais_ne_id, iso_a3, wb_a3 | STRING | Cálculo | polígono que contém o ponto (`st_contains`); nulo = sem país |
 | paises_encontrados | INT | Cálculo | polígonos que contêm o ponto; mais de 1 é fronteira e fica o menor `pais_ne_id` (regra nossa) |
+
+## POWER (notebooks `03_silver_pontos_power` e `03_silver_power`)
+
+### silver.power_pontos_alvo (chave: lat_ponto, lon_ponto)
+Lista de pontos que a ingestão do POWER busca (D-14, regra nossa). Reconstruída a cada execução a partir da Silver do EONET.
+| Coluna | Tipo | Classe | Descrição |
+|---|---|---|---|
+| lat_ponto, lon_ponto | DOUBLE | Regra nossa | 1ª observação do evento arredondada para a grade de 0,5 grau |
+| inicio, fim | DATE | Cálculo | 30 dias antes da 1ª observação até a última observação dos eventos do ponto |
+| eventos, categorias | | Cálculo | eventos e categorias que usam o ponto |
+| recorte | STRING | Regra nossa | categoria completa ou amostra de incêndios (hash do evento, fração 0,05) |
+
+### silver.power_clima_diario (chave: lat_ponto, lon_ponto, data)
+| Coluna | Tipo | Classe | Descrição |
+|---|---|---|---|
+| lat_ponto, lon_ponto | DOUBLE | Regra nossa | ponto pedido, lido do nome do arquivo da Landing |
+| data | DATE | Origem | chave AAAAMMDD de `properties.parameter`, em LST |
+| temperatura_media_c, temperatura_max_c, temperatura_min_c | DOUBLE | Origem | T2M, T2M_MAX, T2M_MIN (°C) |
+| precipitacao_mm_dia | DOUBLE | Origem | PRECTOTCORR (mm/dia) |
+| vento_10m_m_s | DOUBLE | Origem | WS10M (m/s) |
+| umidade_relativa_pct | DOUBLE | Origem | RH2M (%) |
+| padrao_horario | STRING | Origem | `header.time_standard` |
+
+Valor igual a `header.fill_value` (-999.0) vira nulo (RQ-05).
+

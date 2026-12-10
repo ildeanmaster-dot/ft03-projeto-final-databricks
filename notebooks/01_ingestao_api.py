@@ -110,26 +110,21 @@ def ingerir_referencia():
 
 # DBTITLE 1,Fonte power: pontos dos eventos que ainda não têm clima (depende da Silver, F3)
 def ingerir_power():
-    geo, clima = f"{CATALOGO}.silver.eonet_geometrias", f"{CATALOGO}.silver.power_clima_diario"  # tabelas da F3
-    if not spark.catalog.tableExists(geo):
-        print(f"{geo} ainda não existe: o POWER roda depois da Silver do EONET (F3)")  # nada a fazer ainda
+    clima = f"{CATALOGO}.silver.power_clima_diario"  # o que já foi carregado
+    alvo = f"{CATALOGO}.silver.power_pontos_alvo"  # recorte da PN-03 (D-14), montado pelo 03_silver_pontos_power
+    if not spark.catalog.tableExists(alvo):
+        print(f"{alvo} ainda não existe: rode o 03_silver_pontos_power antes")  # nada a fazer ainda
         return
-    passo = config.GRADE_GRAUS  # mesma grade usada na Silver
     if spark.catalog.tableExists(clima):  # já existe clima carregado: continua de onde parou
         junta, ultima = f"LEFT JOIN (SELECT lat_ponto, lon_ponto, max(data) AS ultima FROM {clima} GROUP BY ALL) c USING (lat_ponto, lon_ponto)", "c.ultima"
     else:  # primeira vez: nada carregado ainda
         junta, ultima = "", "CAST(NULL AS DATE)"
+    limite = int(globals().get("MAX_PONTOS_ESCOLHIDO") or dbutils.widgets.get("max_pontos_power"))  # o 01d fixa o valor (OB-22); o Job usa o widget
     pontos = spark.sql(f"""
-        WITH p AS (SELECT round(floor(latitude / {passo} + 0.5) * {passo}, 4) AS lat_ponto,   -- mesma regra de fontes.ponto_grade
-                          round(floor(longitude / {passo} + 0.5) * {passo}, 4) AS lon_ponto,
-                          min(data_observacao) AS primeira, max(data_observacao) AS ultima_obs
-                   FROM {geo} GROUP BY ALL)
-        SELECT lat_ponto, lon_ponto,
-               coalesce(date_add({ultima}, 1), date_sub(primeira, {config.POWER_DIAS_ANTES})) AS inicio,  -- continua de onde parou
-               least(ultima_obs, current_date()) AS fim
-        FROM p {junta}
-        WHERE coalesce(date_add({ultima}, 1), date_sub(primeira, {config.POWER_DIAS_ANTES})) <= least(ultima_obs, current_date())
-        ORDER BY fim DESC LIMIT {int(dbutils.widgets.get("max_pontos_power"))}""").collect()  # poucos pontos por execução
+        SELECT a.lat_ponto, a.lon_ponto, coalesce(date_add({ultima}, 1), a.inicio) AS inicio, least(a.fim, current_date()) AS fim  -- continua de onde parou
+        FROM {alvo} a {junta}
+        WHERE coalesce(date_add({ultima}, 1), a.inicio) <= least(a.fim, current_date())
+        ORDER BY a.fim DESC, a.lat_ponto, a.lon_ponto LIMIT {limite}""").collect()  # poucos pontos por execução, ordem determinística
     for r in pontos:  # um pedido por ponto
         gravar("power_clima_diario", f"{r.lat_ponto}_{r.lon_ponto}_{r.inicio:%Y%m%d}_{r.fim:%Y%m%d}",
                fontes.power_ponto(cli, r.lat_ponto, r.lon_ponto, r.inicio, r.fim))  # resposta intacta
