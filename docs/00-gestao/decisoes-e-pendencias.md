@@ -30,5 +30,5 @@
 | P-09 | Nomes reais dos campos aninhados do EONET (`categories`, `sources`, `geometry`) | notebook 00e | resolvida em 10/12/2026 (00e): ver `docs/03-fontes/api-nasa-eonet.md` |
 | P-10 | Nomes dos parâmetros do POWER (T2M, T2M_MAX, T2M_MIN, PRECTOTCORR, WS10M, RH2M), comunidade e valor de dado ausente | notebook 00e | resolvida em 10/12/2026 (00e): todos aceitos com community=AG; ausente = -999.0 |
 | P-11 | Arquivo de fronteiras do Natural Earth: existe no caminho previsto, coluna com código ISO, licença | notebook 00e e página oficial | arquivo e colunas confirmados no 00e (177 países, `ISO_A3`, `WB_A3`); licença ainda A validar |
-| P-12 | Funções `st_contains`, `st_point` e `st_geomfromgeojson` no serverless da Free Edition | notebook 00e | aguardando o resultado da última célula do 00e |
-| P-13 | Ligação evento x país (ADR-012) | Freitas, depois do 00e | aberta |
+| P-12 | Funções `st_contains`, `st_point` e `st_geomfromgeojson` no serverless da Free Edition | notebook 00e | resolvida em 10/12/2026: `st_contains` de um quadrado com um ponto no meio devolveu `true` (OB-24) |
+| P-13 | Ligação evento x país (ADR-012) | Freitas, depois do 00e | funções ST confirmadas (P-12); falta o OK do Freitas para a ADR-012 passar a aceita |

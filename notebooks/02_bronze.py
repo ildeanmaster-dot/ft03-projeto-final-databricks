@@ -11,7 +11,7 @@
 # MAGIC
 # MAGIC | Entidade | Como lê | Linha da Bronze |
 # MAGIC |---|---|---|
-# MAGIC | eonet_categorias, eonet_fontes, eonet_eventos, power_clima_diario, referencia_paises | `spark.read.json` (um objeto JSON por arquivo) | 1 por arquivo, com as listas aninhadas intactas |
+# MAGIC | eonet_categorias, eonet_fontes, eonet_eventos, power_clima_diario, referencia_paises | `spark.read.json` (um objeto JSON por arquivo; eventos com schema explícito, `coordinates` em texto) | 1 por arquivo, com as listas aninhadas intactas |
 # MAGIC | wb_paises, wb_indicadores | texto inteiro + `from_json` com schema explícito (a resposta é `[cabeçalho, [registros]]`, tipos diferentes no mesmo array) | 1 por página, com `cabecalho` e `registros` |
 # MAGIC
 # MAGIC Com o widget `fonte` = `todas` (padrão), processa todas as entidades que tiverem arquivo novo.
@@ -34,11 +34,15 @@ print(CATALOGO, FONTE, ALVO)  # conferência
 
 # COMMAND ----------
 
-# DBTITLE 1,Schemas explícitos do World Bank (campos confirmados no 00e)
+# DBTITLE 1,Schemas explícitos do World Bank e dos eventos do EONET (campos confirmados no 00e)
 CAB_WB = "page INT, pages INT, per_page INT, total INT, sourceid STRING, lastupdated STRING"  # cabeçalho (per_page às vezes vem como texto; o cast resolve)
 ID_VALOR = "struct<id: string, iso2code: string, value: string>"  # região, renda, tipo de empréstimo
 REG_PAISES = (f"array<struct<id: string, iso2Code: string, name: string, region: {ID_VALOR}, adminregion: {ID_VALOR}, "
               f"incomeLevel: {ID_VALOR}, lendingType: {ID_VALOR}, capitalCity: string, longitude: string, latitude: string>>")  # /country
+ESQ_EONET_EVENTOS = ("title string, description string, link string, events array<struct<id: string, title: string, description: string, "
+                     "link: string, closed: string, categories: array<struct<id: string, title: string>>, "
+                     "sources: array<struct<id: string, url: string>>, geometry: array<struct<magnitudeValue: double, "
+                     "magnitudeUnit: string, date: string, type: string, coordinates: string>>>>")  # coordinates em texto: Point e Polygon têm formatos diferentes (OB-25)
 REG_INDICADORES = ("array<struct<indicator: struct<id: string, value: string>, country: struct<id: string, value: string>, "
                    "countryiso3code: string, date: string, value: double, unit: string, obs_status: string, decimal: int>>")  # /indicator
 
@@ -70,6 +74,8 @@ def ler(entidade, caminhos):  # lê os arquivos conforme o formato da entidade
             F.from_json(partes[0], CAB_WB).alias("cabecalho"),  # page, pages, per_page, total
             F.from_json(partes[1], esquema).alias("registros"),  # lista de países ou de valores
             "_metadata"))
+    if entidade == "eonet_eventos":  # schema explícito: sem ele o tipo de coordinates muda conforme o lote (OB-25)
+        return com_auditoria(spark.read.schema(ESQ_EONET_EVENTOS).json(caminhos).select("*", "_metadata"))
     return com_auditoria(spark.read.json(caminhos).select("*", "_metadata"))  # objeto JSON por arquivo; listas ficam aninhadas
 
 # COMMAND ----------
