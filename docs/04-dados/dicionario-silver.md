@@ -109,7 +109,7 @@ Lista de pontos que a ingestão do POWER busca (D-14, regra nossa). Reconstruíd
 | lat_ponto, lon_ponto | DOUBLE | Regra nossa | 1ª observação do evento arredondada para a grade de 0,5 grau |
 | inicio, fim | DATE | Cálculo | 30 dias antes da 1ª observação até a última observação dos eventos do ponto |
 | eventos, categorias | | Cálculo | eventos e categorias que usam o ponto |
-| recorte | STRING | Regra nossa | categoria completa ou amostra de incêndios (hash do evento, fração 0,05) |
+| recorte | STRING | Regra nossa | categoria completa ou amostra de incêndios (hash do evento, fração 0,017) |
 
 ### silver.power_clima_diario (chave: lat_ponto, lon_ponto, data)
 | Coluna | Tipo | Classe | Descrição |

@@ -6,14 +6,14 @@
 # MAGIC %md
 # MAGIC # 03 Silver: pontos que o POWER deve buscar (recorte da PN-03)
 # MAGIC **O que faz:** monta `silver.power_pontos_alvo`, a lista de pontos (grade de 0,5 grau) e o período de clima de cada um. A ingestão do POWER lê esta tabela.
-# MAGIC **Por quê:** todas as observações dariam 11.397 pontos (cerca de 228 lotes). O recorte escolhido pelo Freitas em 10/12/2026 (D-14) fica em torno de 1.380 pontos.
+# MAGIC **Por quê:** todas as observações dariam 11.397 pontos (cerca de 228 lotes). O recorte escolhido pelo Freitas em 10/12/2026 (D-14) fica em torno de 1.370 pontos.
 # MAGIC **Resultado esperado:** uma linha por ponto; reconstruída a cada execução (tabela pequena, sempre igual para os mesmos eventos).
 # MAGIC
 # MAGIC | Regra (D-14, regra nossa) | Detalhe |
 # MAGIC |---|---|
 # MAGIC | Um ponto por evento | a 1ª observação do evento (menor `data_hora_observacao`) |
 # MAGIC | Categorias completas | severeStorms, seaLakeIce, floods, volcanoes (`config.POWER_CATEGORIAS_COMPLETAS`) |
-# MAGIC | Incêndios | amostra fixa: evento entra se os 8 primeiros dígitos do sha256 do `evento_id`, como fração, ficam abaixo de `config.POWER_FRACAO_INCENDIOS` (0,05). Não muda quando chegam eventos novos |
+# MAGIC | Incêndios | amostra fixa: evento entra se os 8 primeiros dígitos do sha256 do `evento_id`, como fração, ficam abaixo de `config.POWER_FRACAO_INCENDIOS` (0,017, cerca de 300 eventos). Não muda quando chegam eventos novos |
 # MAGIC | Período | 30 dias antes da 1ª observação até a última observação do evento (limitado a hoje na ingestão) |
 # COMMAND ----------
 
@@ -76,6 +76,6 @@ print("lista montada")  # conferência
 
 # DBTITLE 1,Conferência (só leitura)
 display(spark.sql(f"""
-    SELECT recorte, count(*) AS pontos, sum(eventos) AS eventos, min(inicio) AS inicio_min, max(fim) AS fim_max,
+    SELECT coalesce(recorte, 'TOTAL') AS grupo, count(*) AS pontos, sum(eventos) AS eventos, min(inicio) AS inicio_min, max(fim) AS fim_max,
            round(avg(datediff(fim, inicio)), 0) AS dias_medios
-    FROM {S}.power_pontos_alvo GROUP BY GROUPING SETS ((recorte), ()) ORDER BY recorte"""))  # esperado: cerca de 1.380 pontos no total
+    FROM {S}.power_pontos_alvo GROUP BY GROUPING SETS ((recorte), ()) ORDER BY grupo"""))  # esperado: cerca de 1.370 pontos no total

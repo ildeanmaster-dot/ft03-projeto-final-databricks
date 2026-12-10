@@ -16,7 +16,7 @@
 | D-11 | 10/12/2026 | A API é livre e a ingestão roda dentro do Databricks (ADR-011) | Freitas |
 | D-12 | 10/12/2026 | Uma skill de documentação por API (World Bank, Open-Meteo, USGS, NASA EONET, NASA POWER) para validar e testar | Freitas |
 | D-13 | 10/12/2026 | ADR-012 aceita: país do evento pelo polígono do Natural Earth com `st_contains`; ponto fora de qualquer polígono fica Sem país | Freitas |
-| D-14 | 10/12/2026 | Recorte do POWER para a PN-03: 1ª observação de cada evento de tempestades, gelo, enchentes e vulcões, mais amostra fixa de incêndios por hash do evento (fração 0,05, cerca de 300). Cerca de 1.380 pontos em vez de 11.397 | Freitas |
+| D-14 | 10/12/2026 | Recorte do POWER para a PN-03: 1ª observação de cada evento de tempestades, gelo, enchentes e vulcões, mais amostra fixa de incêndios por hash do evento (fração 0,017, cerca de 300 eventos; ajustada de 0,05 na OB-29). Cerca de 1.380 pontos em vez de 11.397 | Freitas |
 
 ## Pendências
 | ID | Pergunta | Dono | Situação |
