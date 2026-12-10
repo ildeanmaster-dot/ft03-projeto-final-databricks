@@ -28,6 +28,8 @@ CAMINHO_NB = dbutils.notebook.entry_point.getDbutils().notebook().getContext().n
 RAIZ_REPO = "/Workspace" + CAMINHO_NB.rsplit("/notebooks/", 1)[0]  # raiz da Git folder
 if RAIZ_REPO + "/src" not in sys.path:
     sys.path.insert(0, RAIZ_REPO + "/src")  # deixa o pacote ft03 importável
+for _m in [m for m in sys.modules if m == "ft03" or m.startswith("ft03.")]:
+    del sys.modules[_m]  # sempre lê a versão atual do src depois de um Pull (OB-30)
 from ft03.delta_util import criar_tabela, merge  # CREATE TABLE e MERGE padronizados
 from pyspark.sql import functions as F  # funções do Spark
 

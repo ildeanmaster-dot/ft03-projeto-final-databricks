@@ -40,6 +40,8 @@ CAMINHO_NB = dbutils.notebook.entry_point.getDbutils().notebook().getContext().n
 RAIZ_REPO = "/Workspace" + CAMINHO_NB.rsplit("/notebooks/", 1)[0]  # raiz da Git folder
 if RAIZ_REPO + "/src" not in sys.path:
     sys.path.insert(0, RAIZ_REPO + "/src")  # deixa o pacote ft03 importável
+for _m in [m for m in sys.modules if m == "ft03" or m.startswith("ft03.")]:
+    del sys.modules[_m]  # sempre lê a versão atual do src depois de um Pull (OB-30)
 from ft03 import config, fontes  # endereços, parâmetros e chamadas
 from ft03.http_client import ClienteHttp  # cliente com retry e backoff
 from ft03.landing import gravar_json  # grava o JSON intacto
