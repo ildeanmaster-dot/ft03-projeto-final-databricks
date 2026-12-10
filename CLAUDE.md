@@ -25,6 +25,7 @@ Job: 00_setup, 01_ingestao_api (widget `fonte` = eonet, power, world_bank), 02_b
 - Sem travessão nos textos. Português.
 - Cada célula de notebook com `DBTITLE` e comentário em cada linha; arquivo começa com resumo (O que faz, Por quê, Resultado esperado).
 - Notebooks `.py` sempre com o bloco `# /// script` (environment_version 6) e **sem quebra de linha no final**, senão o Pull da Git folder dá conflito (OB-08).
+- Células SQL: comentário em linha própria, antes do comando; nunca `; -- comentário` no fim da célula (PARSE_EMPTY_STATEMENT, OB-21).
 - `.gitattributes` só com `* text=auto eol=lf`: o Databricks avisa contra `eol=crlf`.
 - No Databricks só Pull e executar; editar só no PC. Nunca Continue merge nem Reset; se aparecer `<<<<<<<`, apagar e recriar a Git folder.
 - Repositório público: sem credencial, sem e-mail, sem caminho pessoal do workspace, sem notas de fala. Nunca abrir nem colar links autoLogin.
