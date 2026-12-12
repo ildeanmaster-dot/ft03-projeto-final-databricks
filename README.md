@@ -82,7 +82,7 @@ erDiagram
 
 Grão e colunas: [modelo-gold.md](docs/02-arquitetura/modelo-gold.md) e [dicionario-gold.md](docs/04-dados/dicionario-gold.md).
 
-Volumes em 12/12/2026: 18.851 eventos, 23.751 observações, 132.906 linhas de clima diário (1.351 pontos), 2.387 linhas de indicador por país e ano, 177 países.
+Volumes em 12/12/2026 (carga das 11:18 UTC): 18.912 eventos, 23.841 observações, 132.906 linhas de clima diário (1.351 pontos), 2.387 linhas de indicador por país e ano, 177 países.
 
 ## 5. Como executar
 
