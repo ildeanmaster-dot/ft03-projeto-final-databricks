@@ -1,0 +1,32 @@
+# Integrações com agentes (MCP) e ferramentas
+
+Conferido na documentação oficial em 12/12/2026 e testado no workspace Free Edition no mesmo dia.
+
+## O que está ligado
+
+| Servidor no `.mcp.json` | Endpoint | Para quê | Status |
+|---|---|---|---|
+| `ft03-genie-radar` | `/api/2.0/mcp/genie/<id do Genie Agent>` | Perguntas em linguagem natural sobre a Gold, pelo Genie Agent do painel | Testado 12/12 |
+| `ft03-sql` | `/api/2.0/mcp/sql` | SQL direto no warehouse (tem `execute_sql_read_only`) | Testado 12/12 |
+| `ft03-funcoes-system-ai` | `/api/2.0/mcp/functions/system/ai` | Funções de sistema do Unity Catalog | Conectado 12/12 |
+| `ft03-funcoes-gold` | `/api/2.0/mcp/functions/ft03_final/gold` | Funções do Radar criadas pelo notebook 09 | A validar |
+
+## Como funciona
+
+- Os endpoints são os servidores MCP gerenciados do workspace (Public Preview). Exigem o preview **Managed MCP Servers** ligado em Previews.
+- O `.mcp.json` não tem segredo: lê `FT03_DBX_HOST` e `FT03_DBX_MCP_TOKEN` das variáveis de ambiente do usuário no Windows.
+- O token é pessoal (PAT), com validade curta. Cada chamada respeita as permissões do Unity Catalog do dono do token.
+- Cada função do notebook 09 vira uma ferramenta; o comentário da função e dos parâmetros vira a descrição que o agente lê.
+
+## O que não dá na Free Edition
+
+- `system.ai.dbsql` e `system.ai.sandbox` pelo Unity Gateway: exigem o preview de conta Enhanced Unity Gateway, e a Free Edition não tem console de conta.
+- MCP próprio hospedado em Databricks Apps: não aceita token pessoal e o app OAuth é criado no console de conta.
+- Service principal com OAuth M2M, SSO e SCIM: limitações da Free Edition.
+
+## Fontes
+
+- https://learn.microsoft.com/azure/databricks/getting-started/free-edition-limitations
+- https://learn.microsoft.com/azure/databricks/agents/mcp-tools/managed-mcp
+- https://learn.microsoft.com/azure/databricks/agents/mcp-tools/genie-agent
+- https://learn.microsoft.com/azure/databricks/agents/mcp-tools/databricks-sql

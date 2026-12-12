@@ -1,0 +1,32 @@
+{
+  "mcpServers": {
+    "ft03-genie-radar": {
+      "type": "http",
+      "url": "${FT03_DBX_HOST}/api/2.0/mcp/genie/01f1f65a13431cae96017695c82b393f",
+      "headers": {
+        "Authorization": "Bearer ${FT03_DBX_MCP_TOKEN}"
+      }
+    },
+    "ft03-sql": {
+      "type": "http",
+      "url": "${FT03_DBX_HOST}/api/2.0/mcp/sql",
+      "headers": {
+        "Authorization": "Bearer ${FT03_DBX_MCP_TOKEN}"
+      }
+    },
+    "ft03-funcoes-system-ai": {
+      "type": "http",
+      "url": "${FT03_DBX_HOST}/api/2.0/mcp/functions/system/ai",
+      "headers": {
+        "Authorization": "Bearer ${FT03_DBX_MCP_TOKEN}"
+      }
+    },
+    "ft03-funcoes-gold": {
+      "type": "http",
+      "url": "${FT03_DBX_HOST}/api/2.0/mcp/functions/ft03_final/gold",
+      "headers": {
+        "Authorization": "Bearer ${FT03_DBX_MCP_TOKEN}"
+      }
+    }
+  }
+}
