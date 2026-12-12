@@ -16,7 +16,7 @@ dbutils.widgets.text("catalogo", "ft03_final")  # catálogo passado a todas as t
 dbutils.widgets.dropdown("acao", "mostrar", ["mostrar", "criar_ou_atualizar"])  # mostrar não muda nada no workspace
 dbutils.widgets.text("max_pontos_power", "200")  # limite de pontos do POWER por execução do Job
 CATALOGO = dbutils.widgets.get("catalogo")  # lido uma vez
-ACAO = dbutils.widgets.get("acao")  # idem
+ACAO = globals().get("ACAO_ESCOLHIDA") or dbutils.widgets.get("acao")  # o 07a fixa a ação antes do %run (OB-34); à mão, o widget
 MAX_PONTOS = dbutils.widgets.get("max_pontos_power")  # idem (texto, como todo parâmetro de tarefa)
 NOME_JOB = "ft03_radar_eventos_naturais"  # nome usado para achar o Job em uma nova execução
 print(CATALOGO, ACAO, MAX_PONTOS)  # conferência
