@@ -148,8 +148,87 @@
           "position": {
             "x": 0,
             "y": 0,
-            "width": 6,
-            "height": 1
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filtro_p1",
+            "queries": [
+              {
+                "name": "filtro_p1_ds_categoria_mes",
+                "query": {
+                  "datasetName": "ds_categoria_mes",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "name": "categoria",
+                      "expression": "`categoria`"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "filtro_p1_ds_abertos",
+                "query": {
+                  "datasetName": "ds_abertos",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "name": "categoria",
+                      "expression": "`categoria`"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "filtro_p1_ds_mapa",
+                "query": {
+                  "datasetName": "ds_mapa",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "name": "categoria",
+                      "expression": "`categoria`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "categoria",
+                    "displayName": "Categoria",
+                    "queryName": "filtro_p1_ds_categoria_mes"
+                  },
+                  {
+                    "fieldName": "categoria",
+                    "displayName": "Categoria",
+                    "queryName": "filtro_p1_ds_abertos"
+                  },
+                  {
+                    "fieldName": "categoria",
+                    "displayName": "Categoria",
+                    "queryName": "filtro_p1_ds_mapa"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Categoria"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 0,
+            "width": 2,
+            "height": 2
           }
         },
         {
@@ -187,7 +266,7 @@
           },
           "position": {
             "x": 0,
-            "y": 1,
+            "y": 2,
             "width": 1,
             "height": 2
           }
@@ -227,7 +306,7 @@
           },
           "position": {
             "x": 1,
-            "y": 1,
+            "y": 2,
             "width": 1,
             "height": 2
           }
@@ -267,7 +346,7 @@
           },
           "position": {
             "x": 2,
-            "y": 1,
+            "y": 2,
             "width": 1,
             "height": 2
           }
@@ -307,7 +386,7 @@
           },
           "position": {
             "x": 3,
-            "y": 1,
+            "y": 2,
             "width": 1,
             "height": 2
           }
@@ -347,7 +426,7 @@
           },
           "position": {
             "x": 4,
-            "y": 1,
+            "y": 2,
             "width": 1,
             "height": 2
           }
@@ -387,7 +466,7 @@
           },
           "position": {
             "x": 5,
-            "y": 1,
+            "y": 2,
             "width": 1,
             "height": 2
           }
@@ -458,7 +537,7 @@
           },
           "position": {
             "x": 0,
-            "y": 3,
+            "y": 4,
             "width": 4,
             "height": 6
           }
@@ -508,6 +587,9 @@
                   "axis": {
                     "title": "Abertos"
                   }
+                },
+                "label": {
+                  "show": true
                 }
               },
               "frame": {
@@ -518,9 +600,68 @@
           },
           "position": {
             "x": 4,
-            "y": 3,
+            "y": 4,
             "width": 2,
             "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "mapa_eventos",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_mapa",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "latitude",
+                      "expression": "`latitude`"
+                    },
+                    {
+                      "name": "longitude",
+                      "expression": "`longitude`"
+                    },
+                    {
+                      "name": "categoria",
+                      "expression": "`categoria`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "symbol-map",
+              "encodings": {
+                "coordinates": {
+                  "latitude": {
+                    "fieldName": "latitude"
+                  },
+                  "longitude": {
+                    "fieldName": "longitude"
+                  }
+                },
+                "color": {
+                  "fieldName": "categoria",
+                  "displayName": "Categoria",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Onde os eventos começaram (primeira observação de cada evento)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 10,
+            "width": 6,
+            "height": 8
           }
         },
         {
@@ -589,7 +730,7 @@
           },
           "position": {
             "x": 0,
-            "y": 9,
+            "y": 18,
             "width": 6,
             "height": 5
           }
@@ -613,8 +754,69 @@
           "position": {
             "x": 0,
             "y": 0,
-            "width": 6,
-            "height": 1
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filtro_p2",
+            "queries": [
+              {
+                "name": "filtro_p2_ds_abertos",
+                "query": {
+                  "datasetName": "ds_abertos",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "name": "categoria",
+                      "expression": "`categoria`"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "filtro_p2_ds_abertos_lista",
+                "query": {
+                  "datasetName": "ds_abertos_lista",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "name": "categoria",
+                      "expression": "`categoria`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "categoria",
+                    "displayName": "Categoria",
+                    "queryName": "filtro_p2_ds_abertos"
+                  },
+                  {
+                    "fieldName": "categoria",
+                    "displayName": "Categoria",
+                    "queryName": "filtro_p2_ds_abertos_lista"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Categoria"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 0,
+            "width": 2,
+            "height": 2
           }
         },
         {
@@ -662,6 +864,9 @@
                   "axis": {
                     "title": "Dias (média)"
                   }
+                },
+                "label": {
+                  "show": true
                 }
               },
               "frame": {
@@ -672,7 +877,7 @@
           },
           "position": {
             "x": 0,
-            "y": 1,
+            "y": 2,
             "width": 3,
             "height": 5
           }
@@ -722,6 +927,9 @@
                   "axis": {
                     "title": "Dias"
                   }
+                },
+                "label": {
+                  "show": true
                 }
               },
               "frame": {
@@ -732,7 +940,7 @@
           },
           "position": {
             "x": 3,
-            "y": 1,
+            "y": 2,
             "width": 3,
             "height": 5
           }
@@ -992,7 +1200,7 @@
           },
           "position": {
             "x": 0,
-            "y": 6,
+            "y": 7,
             "width": 6,
             "height": 8
           }
@@ -1016,8 +1224,87 @@
           "position": {
             "x": 0,
             "y": 0,
-            "width": 6,
-            "height": 1
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filtro_p3",
+            "queries": [
+              {
+                "name": "filtro_p3_ds_duracao",
+                "query": {
+                  "datasetName": "ds_duracao",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "name": "categoria",
+                      "expression": "`categoria`"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "filtro_p3_ds_longos",
+                "query": {
+                  "datasetName": "ds_longos",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "name": "categoria",
+                      "expression": "`categoria`"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "filtro_p3_ds_clima",
+                "query": {
+                  "datasetName": "ds_clima",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "name": "categoria",
+                      "expression": "`categoria`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "categoria",
+                    "displayName": "Categoria",
+                    "queryName": "filtro_p3_ds_duracao"
+                  },
+                  {
+                    "fieldName": "categoria",
+                    "displayName": "Categoria",
+                    "queryName": "filtro_p3_ds_longos"
+                  },
+                  {
+                    "fieldName": "categoria",
+                    "displayName": "Categoria",
+                    "queryName": "filtro_p3_ds_clima"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Categoria"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 0,
+            "width": 2,
+            "height": 2
           }
         },
         {
@@ -1065,6 +1352,9 @@
                   "axis": {
                     "title": "Dias"
                   }
+                },
+                "label": {
+                  "show": true
                 }
               },
               "frame": {
@@ -1075,7 +1365,7 @@
           },
           "position": {
             "x": 0,
-            "y": 1,
+            "y": 2,
             "width": 3,
             "height": 6
           }
@@ -1272,7 +1562,7 @@
           },
           "position": {
             "x": 3,
-            "y": 1,
+            "y": 2,
             "width": 3,
             "height": 6
           }
@@ -1470,7 +1760,7 @@
           },
           "position": {
             "x": 0,
-            "y": 7,
+            "y": 8,
             "width": 6,
             "height": 4
           }
@@ -1635,7 +1925,7 @@
           },
           "position": {
             "x": 0,
-            "y": 11,
+            "y": 12,
             "width": 3,
             "height": 7
           }
@@ -1695,7 +1985,7 @@
           },
           "position": {
             "x": 3,
-            "y": 11,
+            "y": 12,
             "width": 3,
             "height": 7
           }
@@ -1720,7 +2010,7 @@
             "x": 0,
             "y": 0,
             "width": 6,
-            "height": 1
+            "height": 2
           }
         },
         {
@@ -1947,7 +2237,7 @@
           },
           "position": {
             "x": 0,
-            "y": 1,
+            "y": 2,
             "width": 6,
             "height": 6
           }
@@ -2174,7 +2464,7 @@
           },
           "position": {
             "x": 0,
-            "y": 7,
+            "y": 8,
             "width": 6,
             "height": 8
           }
