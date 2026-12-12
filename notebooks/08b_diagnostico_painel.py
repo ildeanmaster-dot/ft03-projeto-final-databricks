@@ -18,8 +18,8 @@ from databricks.sdk.service.dashboards import Dashboard  # objeto aceito por lak
 w = WorkspaceClient()  # cliente do workspace atual
 caminho = dbutils.notebook.entry_point.getDbutils().notebook().getContext().notebookPath().get()  # caminho deste notebook
 RAIZ = caminho.rsplit("/notebooks/", 1)[0]  # raiz da Git folder
-ARQ = ("" if RAIZ.startswith("/Workspace") else "/Workspace") + RAIZ + "/dashboards/radar_eventos_naturais.lvdash.json"  # caminho no sistema de arquivos
-PAINEL = json.load(open(ARQ, encoding="utf-8"))  # conteúdo do painel
+PAINEL_ID = w.workspace.get_status(f"{RAIZ}/dashboards/radar_eventos_naturais.lvdash.json").resource_id  # id do painel da Git folder
+PAINEL = json.loads(w.lakeview.get(PAINEL_ID).serialized_dashboard)  # rascunho como o Databricks guarda (o arquivo lido pelo sistema de arquivos não é JSON puro, OB-41)
 print(len(PAINEL["datasets"]), "datasets;", sum(len(p["layout"]) for p in PAINEL["pages"]), "widgets")  # conferência
 
 # COMMAND ----------

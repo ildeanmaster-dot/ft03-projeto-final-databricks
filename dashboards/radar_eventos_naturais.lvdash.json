@@ -230,10 +230,6 @@
                     {
                       "name": "count(evento_id)",
                       "expression": "COUNT(`evento_id`)"
-                    },
-                    {
-                      "name": "monthly(data_inicio)",
-                      "expression": "DATE_TRUNC(\"MONTH\", `data_inicio`)"
                     }
                   ],
                   "disaggregated": false
@@ -255,16 +251,13 @@
                       "places": 0
                     }
                   }
-                },
-                "period": {
-                  "fieldName": "monthly(data_inicio)"
                 }
               },
               "frame": {
                 "showTitle": true,
                 "title": "Eventos registrados",
                 "showDescription": true,
-                "description": "Eventos no período do filtro, um por linha. A linha mostra o ritmo mensal."
+                "description": "Eventos no período do filtro, um por linha (início do evento)."
               }
             }
           },
@@ -499,6 +492,10 @@
                         "color": "#C9D6DD"
                       }
                     ]
+                  },
+                  "legend": {
+                    "hideTitle": true,
+                    "position": "right"
                   }
                 }
               },
@@ -593,6 +590,10 @@
                         "color": "#C9D6DD"
                       }
                     ]
+                  },
+                  "legend": {
+                    "hideTitle": true,
+                    "position": "right"
                   }
                 }
               },
@@ -676,6 +677,10 @@
                         "color": "#C9D6DD"
                       }
                     ]
+                  },
+                  "legend": {
+                    "hideTitle": true,
+                    "position": "right"
                   }
                 }
               },
@@ -1099,6 +1104,10 @@
                         "color": "#C9D6DD"
                       }
                     ]
+                  },
+                  "legend": {
+                    "hideTitle": true,
+                    "position": "right"
                   }
                 }
               },
@@ -1182,6 +1191,10 @@
                         "color": "#C9D6DD"
                       }
                     ]
+                  },
+                  "legend": {
+                    "hideTitle": true,
+                    "position": "right"
                   }
                 }
               },
@@ -1394,7 +1407,14 @@
                   "fieldName": "sum(eventos_por_milhao_hab)",
                   "displayName": "Eventos por milhão de hab.",
                   "scale": {
-                    "type": "quantitative"
+                    "type": "quantitative",
+                    "colorRamp": {
+                      "mode": "custom-sequential",
+                      "colors": {
+                        "start": "#1B4A63",
+                        "end": "#7FDBFF"
+                      }
+                    }
                   }
                 },
                 "extra": [
@@ -1407,7 +1427,7 @@
                 "showTitle": true,
                 "title": "Eventos por milhão de habitantes, por país",
                 "showDescription": true,
-                "description": "País sem cor = sem par no World Bank ou nome não reconhecido pelo mapa."
+                "description": "Mais claro = mais eventos por milhão. Cinza do fundo = sem dado (país sem par no World Bank ou sem evento)."
               }
             }
           },
@@ -1712,10 +1732,6 @@
                     {
                       "name": "sum(dif_temp_max_c)",
                       "expression": "SUM(`dif_temp_max_c`)"
-                    },
-                    {
-                      "name": "categoria",
-                      "expression": "`categoria`"
                     }
                   ],
                   "disaggregated": false
@@ -1745,35 +1761,6 @@
                 },
                 "label": {
                   "show": true
-                },
-                "color": {
-                  "fieldName": "categoria",
-                  "displayName": "Categoria",
-                  "scale": {
-                    "type": "categorical",
-                    "mappings": [
-                      {
-                        "value": "Incêndios",
-                        "color": "#E69F00"
-                      },
-                      {
-                        "value": "Tempestades",
-                        "color": "#CC79A7"
-                      },
-                      {
-                        "value": "Enchentes",
-                        "color": "#56B4E9"
-                      },
-                      {
-                        "value": "Vulcões",
-                        "color": "#F0E442"
-                      },
-                      {
-                        "value": "Gelo marinho e lacustre",
-                        "color": "#C9D6DD"
-                      }
-                    ]
-                  }
                 }
               },
               "frame": {
@@ -1781,6 +1768,11 @@
                 "title": "A temperatura máxima sobe ou desce?",
                 "showDescription": true,
                 "description": "n = eventos com clima (1 ponto por evento)."
+              },
+              "mark": {
+                "colors": [
+                  "#4CC3FF"
+                ]
               }
             }
           },
@@ -1807,10 +1799,6 @@
                     {
                       "name": "sum(dif_chuva_mm_dia)",
                       "expression": "SUM(`dif_chuva_mm_dia`)"
-                    },
-                    {
-                      "name": "categoria",
-                      "expression": "`categoria`"
                     }
                   ],
                   "disaggregated": false
@@ -1840,35 +1828,6 @@
                 },
                 "label": {
                   "show": true
-                },
-                "color": {
-                  "fieldName": "categoria",
-                  "displayName": "Categoria",
-                  "scale": {
-                    "type": "categorical",
-                    "mappings": [
-                      {
-                        "value": "Incêndios",
-                        "color": "#E69F00"
-                      },
-                      {
-                        "value": "Tempestades",
-                        "color": "#CC79A7"
-                      },
-                      {
-                        "value": "Enchentes",
-                        "color": "#56B4E9"
-                      },
-                      {
-                        "value": "Vulcões",
-                        "color": "#F0E442"
-                      },
-                      {
-                        "value": "Gelo marinho e lacustre",
-                        "color": "#C9D6DD"
-                      }
-                    ]
-                  }
                 }
               },
               "frame": {
@@ -1876,6 +1835,11 @@
                 "title": "Chove mais durante o evento?",
                 "showDescription": true,
                 "description": "n = eventos com clima (1 ponto por evento)."
+              },
+              "mark": {
+                "colors": [
+                  "#4CC3FF"
+                ]
               }
             }
           },
@@ -1902,10 +1866,6 @@
                     {
                       "name": "sum(dif_vento_m_s)",
                       "expression": "SUM(`dif_vento_m_s`)"
-                    },
-                    {
-                      "name": "categoria",
-                      "expression": "`categoria`"
                     }
                   ],
                   "disaggregated": false
@@ -1935,35 +1895,6 @@
                 },
                 "label": {
                   "show": true
-                },
-                "color": {
-                  "fieldName": "categoria",
-                  "displayName": "Categoria",
-                  "scale": {
-                    "type": "categorical",
-                    "mappings": [
-                      {
-                        "value": "Incêndios",
-                        "color": "#E69F00"
-                      },
-                      {
-                        "value": "Tempestades",
-                        "color": "#CC79A7"
-                      },
-                      {
-                        "value": "Enchentes",
-                        "color": "#56B4E9"
-                      },
-                      {
-                        "value": "Vulcões",
-                        "color": "#F0E442"
-                      },
-                      {
-                        "value": "Gelo marinho e lacustre",
-                        "color": "#C9D6DD"
-                      }
-                    ]
-                  }
                 }
               },
               "frame": {
@@ -1971,6 +1902,11 @@
                 "title": "Venta mais durante o evento?",
                 "showDescription": true,
                 "description": "n = eventos com clima (1 ponto por evento)."
+              },
+              "mark": {
+                "colors": [
+                  "#4CC3FF"
+                ]
               }
             }
           },
@@ -2265,6 +2201,10 @@
                         "color": "#C9D6DD"
                       }
                     ]
+                  },
+                  "legend": {
+                    "hideTitle": true,
+                    "position": "right"
                   }
                 }
               },
