@@ -1,0 +1,8 @@
+command: ["streamlit", "run", "app.py"]
+env:
+  - name: DATABRICKS_WAREHOUSE_ID
+    valueFrom: sql-warehouse
+  - name: FT03_GENIE_AGENT_ID
+    value: "01f1f65a13431cae96017695c82b393f"
+  - name: STREAMLIT_GATHER_USAGE_STATS
+    value: "false"

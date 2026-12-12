@@ -18,6 +18,21 @@ Conferido na documentação oficial em 12/12/2026 e testado no workspace Free Ed
 - O token é pessoal (PAT), com validade curta. Cada chamada respeita as permissões do Unity Catalog do dono do token.
 - Cada função do notebook 09 vira uma ferramenta; o comentário da função e dos parâmetros vira a descrição que o agente lê.
 
+## Databricks App (vitrine do Radar)
+
+- Código em `apps/radar/` (Streamlit): abas Resumo, Por país, Eventos abertos, Clima do evento e Pergunte ao Genie.
+- Recurso do bundle em `resources/app_radar.yml`, só nos targets dev (`ft03-radar-dev`, lê `ft03_dev`) e prod (`ft03-radar`, lê `ft03_final`). A Free Edition aceita até 3 apps, e cada app para sozinho 24 h depois de iniciado.
+- Recursos do app: SQL warehouse (CAN_USE) e Genie Agent (CAN_RUN). O app usa o próprio service principal, sem token no código.
+- Depois do 1º deploy de cada target, dar leitura ao service principal do app (o client id sai de `databricks apps get <nome> -o json`):
+
+```sql
+GRANT USE CATALOG ON CATALOG <catalogo> TO `<client id do app>`;
+GRANT USE SCHEMA, SELECT, EXECUTE ON SCHEMA <catalogo>.gold TO `<client id do app>`;
+```
+
+- Publicar e iniciar: `databricks bundle deploy -t dev --profile ft03` e, depois que terminar, `databricks bundle run app_radar -t dev --profile ft03`.
+- 12/12/2026: app de dev publicado e rodando; aguarda a Gold de dev para mostrar dados.
+
 ## O que não dá na Free Edition
 
 - `system.ai.dbsql` e `system.ai.sandbox` pelo Unity Gateway: exigem o preview de conta Enhanced Unity Gateway, e a Free Edition não tem console de conta.

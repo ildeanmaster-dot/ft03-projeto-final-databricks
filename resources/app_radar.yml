@@ -1,0 +1,51 @@
+# Databricks App "Radar" (Streamlit): vitrine do projeto com as funções da Gold e o Genie Agent.
+# A Free Edition aceita no máximo 3 apps por conta, e cada app para sozinho 24 h depois de iniciado ou publicado.
+# Por isso o app só existe nos targets dev e prod (qa não cria app).
+# O acesso aos dados é do service principal do app: depois do 1º deploy, dar USE CATALOG, USE SCHEMA e SELECT
+# no catálogo do target (passo a passo em docs/05-operacao/integracoes.md). O CAN RUN no Genie vem do recurso genie-radar.
+# O app descobre o catálogo pelo próprio nome (DATABRICKS_APP_NAME): ft03-radar-dev lê ft03_dev; ft03-radar lê ft03_final.
+variables:
+  warehouse_id:
+    description: SQL warehouse que o app usa (a Free Edition tem um só)
+    lookup:
+      warehouse: "Serverless Starter Warehouse"  # conferido em 12/12/2026 (databricks warehouses list)
+  genie_agent_id:
+    description: Genie Agent do painel (aponta para o catálogo de prod)
+    default: 01f1f65a13431cae96017695c82b393f
+
+targets:
+  dev:
+    resources:
+      apps:
+        app_radar:
+          name: ft03-radar-dev
+          description: "FT03 Radar de eventos naturais (dev)"
+          source_code_path: ../apps/radar
+          resources:
+            - name: sql-warehouse
+              sql_warehouse:
+                id: ${var.warehouse_id}
+                permission: CAN_USE
+            - name: genie-radar
+              genie_space:
+                name: Radar de eventos naturais
+                space_id: ${var.genie_agent_id}
+                permission: CAN_RUN
+
+  prod:
+    resources:
+      apps:
+        app_radar:
+          name: ft03-radar
+          description: "FT03 Radar de eventos naturais"
+          source_code_path: ../apps/radar
+          resources:
+            - name: sql-warehouse
+              sql_warehouse:
+                id: ${var.warehouse_id}
+                permission: CAN_USE
+            - name: genie-radar
+              genie_space:
+                name: Radar de eventos naturais
+                space_id: ${var.genie_agent_id}
+                permission: CAN_RUN
