@@ -47,8 +47,13 @@ criar_tabela(spark, f"{S}.power_clima_diario", """lat_ponto DOUBLE NOT NULL COMM
 bronze = spark.table(f"{B}.power_clima_diario") if spark.catalog.tableExists(f"{B}.power_clima_diario") else None  # existe depois da 1ª ingestão
 if bronze is None:
     dbutils.notebook.exit("bronze.power_clima_diario ainda não existe: rode 01d e 02_bronze antes")  # nada a fazer
-sp.clima_diario(bronze).withColumn("_atualizado_em", F.current_timestamp()).createOrReplaceTempView("v_clima")
+alvo = spark.table(f"{S}.power_pontos_alvo").select("lat_ponto", "lon_ponto").distinct()  # recorte da D-14
+(sp.clima_diario(bronze).join(alvo, ["lat_ponto", "lon_ponto"], "left_semi")  # só pontos do recorte: lotes antigos da Bronze têm pontos fora dele (OB-33)
+   .withColumn("_atualizado_em", F.current_timestamp()).createOrReplaceTempView("v_clima"))
 resumo = [merge(spark, f"{S}.power_clima_diario", "v_clima", ["lat_ponto", "lon_ponto", "data"], so_mais_novo=True)]
+fora = spark.sql(f"""DELETE FROM {S}.power_clima_diario t WHERE NOT EXISTS (
+    SELECT 1 FROM {S}.power_pontos_alvo a WHERE a.lat_ponto = t.lat_ponto AND a.lon_ponto = t.lon_ponto)""").first()[0]  # tira da Silver o que saiu do recorte (OB-33)
+print("linhas apagadas fora do recorte:", fora)  # conferência
 display(spark.createDataFrame(resumo, "tabela string, inseridas long, atualizadas long"))  # resultado da execução
 
 # COMMAND ----------
