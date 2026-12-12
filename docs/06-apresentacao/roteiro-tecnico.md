@@ -4,7 +4,7 @@ Tudo dentro do Databricks, sem slides. A coluna "Requisito" liga cada parada à 
 
 ## Antes de começar
 - Compute serverless aquecido: rodar `SELECT 1` num rascunho fora da Git folder.
-- Abas abertas: Catalog Explorer em `ft03_final`, Job `ft03_radar_eventos_naturais` (última execução), notebooks `01_ingestao_api`, `03_silver_eonet`, `03_silver_ordem_poligonos`, `04_gold`, `05_manutencao_delta`, `06_validacao`.
+- Abas abertas: Catalog Explorer em `ft03_final`, Job `ft03_radar_eventos_naturais` (última execução), notebooks `01_ingestao_api`, `03_silver_eonet`, `03_silver_ordem_poligonos`, `04_gold`, `05_manutencao_delta`, `06_validacao`, painel publicado `dashboards/radar_eventos_naturais`.
 - Git folder sem alterações pendentes (OB-35).
 
 ## Ordem
@@ -22,6 +22,7 @@ Tudo dentro do Databricks, sem slides. A coluna "Requisito" liga cada parada à 
 | 10 | `05_manutencao_delta` | `OPTIMIZE`, `VACUUM` 168 h, `DESCRIBE HISTORY`, `VERSION AS OF` | RF-13, RF-14 |
 | 11 | `06_validacao` | regras críticas e reconciliação entre camadas, tabela `controle.validacoes` | RF-09 |
 | 12 | Idempotência | rodar `03_silver_eonet` de novo: mesma contagem, nova versão no histórico | RF-10 |
+| 13 | Painel AI/BI | as 4 páginas, filtro de categoria, mapa, e uma pergunta ao Genie (ex.: quantos eventos estão abertos agora) | RF-18 |
 
 ## Onde está a justificativa de cada escolha
 | Escolha | Documento |
@@ -36,3 +37,4 @@ Tudo dentro do Databricks, sem slides. A coluna "Requisito" liga cada parada à 
 | Ligação evento x país | ADR-012 |
 | Recorte do POWER | D-14 em decisoes-e-pendencias.md |
 | Ordem lat/lon dos polígonos | D-15 em decisoes-e-pendencias.md |
+| Painel e Genie | dashboard-e-genie.md, OB-39, OB-40 |

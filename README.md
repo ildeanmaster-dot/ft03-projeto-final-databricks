@@ -1,6 +1,6 @@
 # FT03 Projeto Final: Radar de eventos naturais no Databricks
 
-Pipeline de dados ponta a ponta no Databricks Free Edition (serverless): ingestão resiliente de três APIs REST dentro do Databricks, arquitetura medalhão (Landing, Bronze, Silver, Gold) no Unity Catalog com Delta Lake, qualidade de dados e orquestração por um Lakeflow Job de 17 tarefas.
+Pipeline de dados ponta a ponta no Databricks Free Edition (serverless): ingestão resiliente de três APIs REST dentro do Databricks, arquitetura medalhão (Landing, Bronze, Silver, Gold) no Unity Catalog com Delta Lake, qualidade de dados, orquestração por um Lakeflow Job de 17 tarefas e um painel AI/BI com Genie Agent para perguntas em português.
 
 | Item | Valor |
 |---|---|
@@ -22,7 +22,7 @@ Eventos naturais (incêndios, tempestades, enchentes, vulcões, gelo marinho) ac
 | PN-05 | Quais tempestades tiveram maior magnitude registrada? | `fato_evento_observacao` |
 | PN-06 | Quais eventos estão abertos agora e há quantos dias? | `fato_evento` |
 
-As respostas estão nas últimas células do notebook `04_gold`.
+As respostas estão nas últimas células do notebook `04_gold` e no painel AI/BI (seção 6).
 
 ## 2. APIs e endpoints
 
@@ -94,12 +94,28 @@ Pré-requisitos: workspace Databricks (Free Edition serve) e este repositório c
 4. POWER: repita `01d_ingestao_power`, `02_bronze` e `03_silver_power` até o `01d` pedir 0 pontos (200 pontos por rodada).
 5. Rode `04_gold`, `05_manutencao_delta` e `06_validacao`.
 6. Rode `07a_criar_job_executar` para criar o Job `ft03_radar_eventos_naturais` (agendamento diário às 6h, criado pausado). Depois disso, o Job faz a carga incremental sozinho.
+7. Opcional (RF-18): rode `08a_painel_e_genie_executar` para criar o Genie Agent e publicar o painel `dashboards/radar_eventos_naturais`; depois ligue o agente ao painel em Edit draft > ⋮ > Settings and themes > General > Link existing Genie Agent ([dashboard-e-genie.md](docs/05-operacao/dashboard-e-genie.md)).
 
 Parâmetros (widgets): `catalogo`, `fonte`, `data_inicio`, `data_fim`, `modo_carga` (`incremental` ou `reprocessar`), `max_pontos_power`, `retencao_horas`. Detalhes em [parametros.md](docs/05-operacao/parametros.md) e [job.md](docs/05-operacao/job.md).
 
 Testes locais: `pip install -r requirements.txt` e `pytest`. Os testes da Silver precisam de `pyspark` e `delta-spark` instalados; sem eles, são pulados.
 
-## 6. Evidências
+## 6. Painel AI/BI e Genie Agent (opcional)
+
+Painel versionado em `dashboards/radar_eventos_naturais.lvdash.json` (Git folder), com 4 páginas, cada uma para uma decisão:
+
+| Página | Decisão | Conteúdo |
+|---|---|---|
+| Visão geral | quanto está acontecendo e onde | 6 indicadores, PN-01 por mês e categoria, PN-06 abertos, mapa da primeira observação de cada evento |
+| Situação atual | o que está aberto agora e há quanto tempo | PN-06 dias abertos e lista dos eventos abertos com país |
+| Clima e países | impacto por habitante e mudança de clima no evento | PN-02, PN-03, PN-04 |
+| Tempestades e qualidade | tempestades mais fortes e confiança no dado | PN-05 e resultado do `06_validacao` |
+
+O botão **Ask Genie** do painel usa o Genie Agent do projeto (criado pelo `08_painel_e_genie`), com as tabelas da Gold, instruções em português e perguntas de exemplo.
+
+![Painel: visão geral](evidencias/painel_visao_geral.png)
+
+## 7. Evidências
 
 DAG do Job (17 tarefas; execução de 12/12/2026 das 8h13 às 8h27, 13 min 51 s, com sucesso):
 
@@ -115,14 +131,15 @@ Lista de tarefas com duração e dependências:
 
 Linha do tempo e lista acima: 1ª execução manual de 12/12/2026, ainda com 16 tarefas (antes da D-15), com sucesso em 32 min 30 s.
 
-## 7. Onde está cada coisa
+## 8. Onde está cada coisa
 
 ```
 .
-├── notebooks/            # 00_setup a 07a, um por etapa
+├── notebooks/            # 00_setup a 08a, um por etapa
+├── dashboards/           # painel AI/BI versionado (.lvdash.json)
 ├── src/ft03/             # código Python testável (HTTP, fontes, Landing, regras da Silver, MERGE)
 ├── tests/                # pytest das regras e do cliente HTTP
-├── evidencias/           # prints do Job
+├── evidencias/           # prints do Job e do painel
 └── docs/
     ├── 00-gestao/        # plano, decisões, observações e lições (OB-01 em diante)
     ├── 01-negocio/       # visão, requisitos, perguntas de negócio

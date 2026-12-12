@@ -21,7 +21,7 @@ Fonte: enunciado FT03 Projeto Final (PDF) e reunião de lançamento.
 | RF-15 | Comentários em tabelas e colunas (Gold no mínimo) | 3.5 | Catalog Explorer | Planejado |
 | RF-16 | Notebooks com widgets | 3.6 | `catalogo`, `fonte`, `data_inicio`, `data_fim`, `modo_carga`, `max_pontos_power` | Planejado |
 | RF-17 | Job multi-tarefa com dependências e repasse de parâmetros | 3.6 | DAG + execução Succeeded | Planejado |
-| RF-18 | AI/BI Dashboard (opcional) | 3.6 | dashboard publicado | Opcional |
+| RF-18 | AI/BI Dashboard (opcional) | 3.6 | painel `dashboards/radar_eventos_naturais` publicado, com Genie Agent ligado | Feito em 12/12/2026 |
 | RNF-01 | UC em 3 níveis (catálogo.esquema.tabela) | 01 | nomes totalmente qualificados | Planejado |
 | RNF-02 | Mistura de PySpark e SQL com justificativa | reunião | ADR-006 | Planejado |
 | RNF-03 | Modularização e reuso de código (Pleno) | 04 | `src/ft03` importado pelos notebooks | Planejado |
