@@ -6,15 +6,19 @@
 | Painel "Radar de eventos naturais" | `dashboards/radar_eventos_naturais.lvdash.json` | versionado no Git; aparece como painel na Git folder (Git folders para dashboards, GA em 16/07/2026) |
 | Genie Agent "Radar de eventos naturais: pergunte aos dados" | criado na interface e ligado ao painel em Settings > General > Link existing Genie Agent | o Git não guarda o agente nem o warehouse do painel |
 
-## Páginas e decisão que cada uma apoia
-| Página | Decisão | Visuais |
-|---|---|---|
-| Visão geral | quanto está acontecendo e em que categorias | 6 contadores, PN-01 iniciados e fechados por mês, PN-06 abertos por categoria |
-| Situação atual | o que está aberto agora e há quanto tempo | PN-06 dias abertos (média e máximo) e lista dos eventos abertos com país |
-| Clima e países | onde o impacto por habitante é maior e se o clima mudou no evento | PN-02 duração, 10 mais longos, PN-03 diferença de clima, PN-04 países por milhão de habitantes e por faixa de renda |
-| Tempestades e qualidade | quais tempestades foram mais fortes e se o dado é confiável | PN-05 e resultado do `06_validacao` |
+## Páginas e decisão que cada uma apoia (versão 2, 12/12/2026)
+Grade de 12 colunas (`GRID_V1`), tema escuro próprio (`uiSettings.theme`), uma cor fixa por categoria em todos os gráficos (paleta conferida para daltonismo no modo escuro), Genie ligado no arquivo (`uiSettings.genieSpace.overrideId`) e filtro global de categoria. Cada página abre com um texto curto que diz a pergunta e como ler.
 
-Todos os datasets leem `ft03_final.gold` e `ft03_final.controle.validacoes`. O dataset `ds_mapa` (primeira observação de cada evento, com latitude e longitude) existe para o mapa de pontos, montado na interface.
+| Página | Pergunta | Visuais |
+|---|---|---|
+| Panorama | quanto está acontecendo e qual categoria puxa o volume | 6 contadores, área empilhada mensal (PN-01), rosca com o peso de cada categoria, mapa da primeira observação, mapa de calor mês x categoria |
+| Situação atual | o que está aberto agora e há quanto tempo | 4 contadores (abertos, com observação em 30 dias, abertos há mais de 1 ano, aberto há mais tempo), abertos e dias médios por categoria (PN-06), mapa, lista dos abertos |
+| Impacto por país | onde o impacto por habitante é maior | eventos por milhão de habitantes e volume absoluto (PN-04), faixa de renda, tabela |
+| Clima no evento | o clima muda quando o evento acontece | diferença de temperatura máxima, chuva e vento contra os 30 dias anteriores (PN-03), tabela com o tamanho da amostra |
+| Intensidade e duração | quais eventos foram mais fortes e mais longos | 10 tempestades de maior magnitude (PN-05), duração média dos fechados e 10 mais longos (PN-02) |
+| Qualidade dos dados | posso confiar nestes números | 3 contadores e regras da última execução do `06_validacao` |
+
+O filtro de categoria vale para os gráficos que têm a coluna categoria; os contadores do topo mostram o total. Todos os 14 datasets leem `ft03_final.gold` e `ft03_final.controle.validacoes` e foram executados sem erro num Spark local com o esquema da Gold.
 
 ## Publicação
 1. Pull na Git folder.
