@@ -17,12 +17,13 @@
 Todos os datasets leem `ft03_final.gold` e `ft03_final.controle.validacoes`. O dataset `ds_mapa` (primeira observação de cada evento, com latitude e longitude) existe para o mapa de pontos, montado na interface.
 
 ## Publicação
-1. Abrir o painel pela Git folder (`dashboards/radar_eventos_naturais`).
-2. Escolher o SQL warehouse (Serverless Starter Warehouse na Free Edition).
-3. Settings > General: Enable Genie ligado; Link existing Genie Agent com a URL do agente abaixo.
-4. Publish com credencial embutida (Share data permission).
+1. Pull na Git folder.
+2. Rodar `notebooks/08a_painel_e_genie_executar`: cria ou atualiza o Genie Agent pela API (`/api/2.0/genie/spaces`) e publica o painel com o SQL warehouse do workspace e credencial embutida (`w.lakeview.publish`). Rodar de novo atualiza o mesmo agente (procura pelo título).
+3. No painel: Settings > General, Enable Genie ligado e Link existing Genie Agent com o link que o `08a` imprime. Publicar de novo.
 
-Fonte: docs.databricks.com/aws/en/dashboards/genie-spaces (atualizada em 23/11/2026) e docs.databricks.com/aws/en/dashboards/automate/git-support.
+O `08_painel_e_genie` sozinho (widget `acao` = `mostrar`) só mostra o warehouse, o painel e a definição do agente.
+
+Fonte: docs.databricks.com/aws/en/dashboards/genie-spaces (atualizada em 23/11/2026), docs.databricks.com/api/genie/v1/create-space e docs.databricks.com/aws/en/dashboards/automate/git-support.
 
 ## Genie Agent
 Tabelas: `ft03_final.gold.fato_evento`, `fato_evento_observacao`, `dim_categoria`, `dim_pais`, `dim_calendario`, `fato_clima_ponto_dia`, `fato_indicador_pais`, `agg_eventos_categoria_mes`, `agg_anomalia_clima_evento`, `agg_eventos_pais_ano`, `ponte_evento_categoria`, `ft03_final.controle.validacoes`.
