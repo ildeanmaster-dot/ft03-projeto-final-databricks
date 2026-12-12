@@ -99,7 +99,17 @@ Testes locais: `pip install -r requirements.txt` e `pytest`. Os testes da Silver
 
 ## 6. Evidências
 
+DAG do Job (16 tarefas):
+
+![DAG do Job](evidencias/job_dag.png)
+
+Linha do tempo da execução:
+
 ![Execução do Job concluída](evidencias/job_execucao_timeline.png)
+
+Lista de tarefas com duração e dependências:
+
+![Tarefas da execução](evidencias/job_execucao_lista.png)
 
 Execução manual de 12/12/2026: 16 tarefas com sucesso, 32 min 30 s.
 
