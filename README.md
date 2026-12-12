@@ -1,43 +1,122 @@
-# FT03 Projeto Final: Pipeline End-to-End no Databricks
+# FT03 Projeto Final: Radar de eventos naturais no Databricks
 
-> Status: **planejamento** (10/12/2026). Tema: **Radar de eventos naturais**, com NASA EONET, NASA POWER e World Bank (ver [ADR-010](docs/02-arquitetura/adr/ADR-010-radar-de-eventos-naturais.md)). A ingestão roda dentro do Databricks.
-
-Pipeline de dados ponta a ponta no Databricks: ingestão resiliente via API REST, arquitetura medalhão (Landing, Bronze, Silver, Gold) no Unity Catalog, Delta Lake e orquestração por Lakeflow Jobs.
+Pipeline de dados ponta a ponta no Databricks Free Edition (serverless): ingestão resiliente de três APIs REST dentro do Databricks, arquitetura medalhão (Landing, Bronze, Silver, Gold) no Unity Catalog com Delta Lake, qualidade de dados e orquestração por um Lakeflow Job de 16 tarefas.
 
 | Item | Valor |
 |---|---|
 | Trilha | Fast Track 03, Engenharia de Dados |
-| Nível alvo | Pleno (resiliência, incremental, modularização) |
 | Ambiente | Databricks Free Edition (serverless) |
-| Prazo | 30/12/2026, 12h (link do GitHub no Learning) |
-| Apresentação | Ao vivo, dentro do Databricks |
+| Catálogo | `ft03_final` (schemas `landing`, `bronze`, `silver`, `gold`, `controle`) |
+| Situação | Job executado de ponta a ponta com sucesso em 12/12/2026 (32 min 30 s) |
 
-## Onde está cada coisa
-- Documentação completa: [docs/README.md](docs/README.md)
-- Plano do projeto: [docs/00-gestao/plano-do-projeto.md](docs/00-gestao/plano-do-projeto.md)
-- Arquitetura: [docs/02-arquitetura/arquitetura.md](docs/02-arquitetura/arquitetura.md)
+## 1. Problema de negócio
 
-## Estrutura prevista do repositório
+Eventos naturais (incêndios, tempestades, enchentes, vulcões, gelo marinho) acontecem o tempo todo, mas os dados ficam espalhados: a NASA registra o evento, outra base da NASA registra o clima do local e o Banco Mundial registra a população do país. O projeto junta as três fontes para responder:
+
+| # | Pergunta | Tabela Gold |
+|---|---|---|
+| PN-01 | Quantos eventos começam e terminam por categoria e por mês? | `agg_eventos_categoria_mes` |
+| PN-02 | Quanto tempo cada categoria fica ativa e quais eventos duraram mais? | `fato_evento` |
+| PN-03 | Nos dias do evento, o clima no local foi diferente dos 30 dias anteriores? | `agg_anomalia_clima_evento` |
+| PN-04 | Quais países concentram mais eventos por milhão de habitantes, por faixa de renda? | `agg_eventos_pais_ano`, `dim_pais` |
+| PN-05 | Quais tempestades tiveram maior magnitude registrada? | `fato_evento_observacao` |
+| PN-06 | Quais eventos estão abertos agora e há quantos dias? | `fato_evento` |
+
+As respostas estão nas últimas células do notebook `04_gold`.
+
+## 2. APIs e endpoints
+
+| Fonte | Endpoints | Recorte e paginação |
+|---|---|---|
+| NASA EONET v3 | `/events` (`status=all`), `/categories`, `/sources` | janelas de datas (`start`, `end`); incremental pela watermark |
+| NASA POWER | `/api/temporal/daily/point` (6 parâmetros diários) | um ponto por chamada, período do evento mais 30 dias antes; só pontos ainda não pedidos |
+| World Bank v2 | `/country`, `/country/all/indicator/{SP.POP.TOTL, NY.GDP.PCAP.CD}` | paginação `page` até `pages`, com conferência do total do cabeçalho |
+| Natural Earth | GeoJSON de fronteiras de países (raw.githubusercontent.com) | arquivo único, referência estática |
+
+Resiliência (`src/ft03/http_client.py`): tempo limite em toda chamada; repetição com espera exponencial e variação aleatória para 429, 5xx, falha de conexão e resposta 200 que não é JSON; erro 4xx falha na hora. Cada chamada vira uma linha em `controle.execucoes` (status, tentativa, segundos, bytes, erro).
+
+Por que essas APIs: a Free Edition só libera alguns domínios na saída para a internet; elas foram testadas no próprio workspace (notebooks `00` a `00e`, ADR-010 e ADR-011).
+
+## 3. Arquitetura medalhão
+
+```mermaid
+flowchart LR
+  A[NASA EONET] --> L
+  B[NASA POWER] --> L
+  C[World Bank] --> L
+  D[Natural Earth] --> L
+  L["Landing<br/>volume landing.raw<br/>entidade/ano/mes/dia, JSON cru"] --> BR["Bronze<br/>Delta append<br/>_lote_id, _arquivo_origem, _ingestao_ts"]
+  BR --> S["Silver<br/>tipada, explodida, deduplicada<br/>MERGE por chave"]
+  S --> G["Gold<br/>estrela + agregados<br/>PN-01 a PN-06"]
+  S -.-> W[(controle.watermark)]
+  W -.-> L
+```
+
+| Camada | O que faz | Notebooks |
+|---|---|---|
+| Landing | grava o JSON exatamente como veio, em `/Volumes/ft03_final/landing/raw/<entidade>/<ano>/<mes>/<dia>/` | `01_ingestao_api` (e `01a` a `01d` para rodar à mão) |
+| Bronze | lê só arquivos novos, com schema explícito e metadados de auditoria | `02_bronze` |
+| Silver | tipagem, `explode` do JSON aninhado, deduplicação pelo lote mais recente, `MERGE`; linhas inválidas vão para tabelas `_rejeitadas` | `03_silver_*` |
+| Gold | modelo em estrela, comentário em cada coluna | `04_gold` |
+| Manutenção | `OPTIMIZE`, `VACUUM` (168 h), `DESCRIBE HISTORY` e Time Travel | `05_manutencao_delta` |
+| Qualidade | 11 regras e reconciliação entre camadas; falha o Job se uma regra crítica quebrar | `06_validacao` |
+
+Ligação evento x país (ADR-012): `st_contains` entre o ponto da 1ª observação e os polígonos do Natural Earth.
+
+## 4. Modelo da Gold
+
+```mermaid
+erDiagram
+  dim_categoria ||--o{ ponte_evento_categoria : categoria
+  fato_evento ||--o{ ponte_evento_categoria : evento
+  dim_fonte ||--o{ ponte_evento_fonte : fonte
+  fato_evento ||--o{ ponte_evento_fonte : evento
+  fato_evento ||--o{ fato_evento_observacao : evento
+  dim_calendario ||--o{ fato_evento_observacao : data
+  dim_pais ||--o{ fato_evento : pais
+  dim_pais ||--o{ fato_indicador_pais : pais
+  dim_calendario ||--o{ fato_clima_ponto_dia : data
+```
+
+Grão e colunas: [modelo-gold.md](docs/02-arquitetura/modelo-gold.md) e [dicionario-gold.md](docs/04-dados/dicionario-gold.md).
+
+Volumes em 12/12/2026: 18.851 eventos, 23.751 observações, 132.906 linhas de clima diário (1.351 pontos), 2.387 linhas de indicador por país e ano, 177 países.
+
+## 5. Como executar
+
+Pré-requisitos: workspace Databricks (Free Edition serve) e este repositório como Git folder.
+
+1. Em **Workspace**, crie uma Git folder a partir deste repositório.
+2. Rode `notebooks/00_setup` (cria catálogo, schemas, volume e tabelas de controle).
+3. Carga inicial, nesta ordem: `01a_ingestao_eonet`, `01b_ingestao_world_bank`, `01c_ingestao_referencia`, `02_bronze`, `03_silver_eonet`, `03_silver_world_bank`, `03_silver_referencia`, `03_silver_evento_pais`, `03_silver_pontos_power`.
+4. POWER: repita `01d_ingestao_power`, `02_bronze` e `03_silver_power` até o `01d` pedir 0 pontos (200 pontos por rodada).
+5. Rode `04_gold`, `05_manutencao_delta` e `06_validacao`.
+6. Rode `07a_criar_job_executar` para criar o Job `ft03_radar_eventos_naturais` (agendamento diário às 6h, criado pausado). Depois disso, o Job faz a carga incremental sozinho.
+
+Parâmetros (widgets): `catalogo`, `fonte`, `data_inicio`, `data_fim`, `modo_carga` (`incremental` ou `reprocessar`), `max_pontos_power`, `retencao_horas`. Detalhes em [parametros.md](docs/05-operacao/parametros.md) e [job.md](docs/05-operacao/job.md).
+
+Testes locais: `pip install -r requirements.txt` e `pytest`. Os testes da Silver precisam de `pyspark` e `delta-spark` instalados; sem eles, são pulados.
+
+## 6. Evidências
+
+![Execução do Job concluída](evidencias/job_execucao_timeline.png)
+
+Execução manual de 12/12/2026: 16 tarefas com sucesso, 32 min 30 s.
+
+## 7. Onde está cada coisa
+
 ```
 .
-├── README.md                  # README técnico (problema, API, diagrama, modelo Gold, execução)
-├── docs/                      # documentação organizada por assunto
-├── src/ft03/                  # código Python reaproveitado pelos notebooks
-│   ├── config.py              # catálogo, schemas, caminhos do volume
-│   ├── http_client.py         # sessão HTTP, retry com backoff, timeout, status
-│   ├── fontes.py              # endpoints e recortes de EONET, POWER e World Bank
-│   ├── landing.py             # grava JSON bruto em entidade/ano/mes/dia
-│   └── controle.py            # watermark (última data carregada por entidade)
-├── notebooks/
-│   ├── 00_setup.sql           # catálogo, schemas, volume, tabela de controle
-│   ├── 01_ingestao_api.py     # API -> Landing (widgets: fonte, data_inicio, data_fim, modo_carga)
-│   ├── 02_bronze.py           # Landing -> Bronze (metadados de auditoria)
-│   ├── 03_silver_*.py         # Bronze -> Silver por fonte (tipagem, explode, dedup, MERGE)
-│   ├── 04_gold.sql            # Silver -> Gold (estrela + agregados)
-│   ├── 05_manutencao_delta.sql# OPTIMIZE, VACUUM, DESCRIBE HISTORY, time travel
-│   └── 06_validacao.py        # conferência de cada camada (só leitura)
-├── jobs/                      # definição do Job (JSON) sem caminhos pessoais
-├── dashboards/                # export do AI/BI Dashboard (opcional)
-├── evidencias/                # prints do DAG e da execução concluída
-└── tests/                     # testes do cliente HTTP e da paginação
+├── notebooks/            # 00_setup a 07a, um por etapa
+├── src/ft03/             # código Python testável (HTTP, fontes, Landing, regras da Silver, MERGE)
+├── tests/                # pytest das regras e do cliente HTTP
+├── evidencias/           # prints do Job
+└── docs/
+    ├── 00-gestao/        # plano, decisões, observações e lições (OB-01 em diante)
+    ├── 01-negocio/       # visão, requisitos, perguntas de negócio
+    ├── 02-arquitetura/   # arquitetura, modelo da Gold, ADR-001 a ADR-012
+    ├── 03-fontes/        # documentação de cada API e estratégia incremental
+    ├── 04-dados/         # dicionários por camada e regras de qualidade
+    ├── 05-operacao/      # Job, parâmetros, runbook e tempos medidos
+    └── 06-apresentacao/  # roteiro técnico
 ```
