@@ -1,0 +1,2185 @@
+{
+  "datasets": [
+    {
+      "name": "ds_indicadores",
+      "displayName": "Indicadores gerais",
+      "queryLines": [
+        "SELECT\n",
+        "  (SELECT count(*) FROM ft03_final.gold.fato_evento) AS eventos,\n",
+        "  (SELECT count_if(aberto) FROM ft03_final.gold.fato_evento) AS abertos,\n",
+        "  (SELECT count(DISTINCT pais_ne_id) FROM ft03_final.gold.fato_evento WHERE pais_ne_id IS NOT NULL) AS paises,\n",
+        "  (SELECT count(*) FROM ft03_final.gold.fato_evento_observacao) AS observacoes,\n",
+        "  (SELECT count(DISTINCT lat_ponto, lon_ponto) FROM ft03_final.gold.fato_clima_ponto_dia) AS pontos_clima,\n",
+        "  (SELECT count_if(critica AND status <> 'ok') FROM ft03_final.controle.validacoes\n",
+        "     WHERE executado_em = (SELECT max(executado_em) FROM ft03_final.controle.validacoes)) AS falhas_criticas"
+      ]
+    },
+    {
+      "name": "ds_categoria_mes",
+      "displayName": "PN-01 eventos por categoria e mês",
+      "queryLines": [
+        "SELECT c.titulo AS categoria, to_date(concat(a.ano_mes, '-01')) AS mes,\n",
+        "  a.eventos_iniciados, a.eventos_fechados\n",
+        "FROM ft03_final.gold.agg_eventos_categoria_mes a JOIN ft03_final.gold.dim_categoria c USING (categoria_id)\n",
+        "WHERE a.ano_mes >= '2025-01'"
+      ]
+    },
+    {
+      "name": "ds_duracao",
+      "displayName": "PN-02 duração por categoria",
+      "queryLines": [
+        "SELECT c.titulo AS categoria, count(*) AS eventos_fechados, round(avg(duracao_dias), 1) AS duracao_media_dias,\n",
+        "  max(duracao_dias) AS duracao_max_dias\n",
+        "FROM ft03_final.gold.fato_evento e JOIN ft03_final.gold.dim_categoria c USING (categoria_id)\n",
+        "WHERE NOT aberto GROUP BY ALL"
+      ]
+    },
+    {
+      "name": "ds_clima",
+      "displayName": "PN-03 clima no evento contra 30 dias antes",
+      "queryLines": [
+        "SELECT c.titulo AS categoria, count(*) AS eventos_com_clima,\n",
+        "  round(avg(temp_max_evento_c - temp_max_antes_c), 2) AS dif_temp_max_c,\n",
+        "  round(avg(chuva_evento_mm_dia - chuva_antes_mm_dia), 2) AS dif_chuva_mm_dia,\n",
+        "  round(avg(vento_evento_m_s - vento_antes_m_s), 2) AS dif_vento_m_s\n",
+        "FROM ft03_final.gold.agg_anomalia_clima_evento a JOIN ft03_final.gold.dim_categoria c USING (categoria_id)\n",
+        "GROUP BY ALL ORDER BY eventos_com_clima DESC"
+      ]
+    },
+    {
+      "name": "ds_pais",
+      "displayName": "PN-04 países por milhão de habitantes",
+      "queryLines": [
+        "SELECT nome_pt AS pais, faixa_renda, sum(eventos) AS eventos,\n",
+        "  round(sum(eventos) / (max(populacao) / 1e6), 3) AS eventos_por_milhao_hab\n",
+        "FROM ft03_final.gold.agg_eventos_pais_ano\n",
+        "WHERE ano >= 2025 AND populacao IS NOT NULL\n",
+        "GROUP BY ALL ORDER BY eventos_por_milhao_hab DESC LIMIT 15"
+      ]
+    },
+    {
+      "name": "ds_renda",
+      "displayName": "PN-04 eventos por faixa de renda",
+      "queryLines": [
+        "SELECT coalesce(faixa_renda, 'Sem par no World Bank') AS faixa_renda, sum(eventos) AS eventos,\n",
+        "  count(DISTINCT pais_ne_id) AS paises\n",
+        "FROM ft03_final.gold.agg_eventos_pais_ano WHERE ano >= 2025 GROUP BY ALL"
+      ]
+    },
+    {
+      "name": "ds_tempestades",
+      "displayName": "PN-05 tempestades de maior magnitude",
+      "queryLines": [
+        "SELECT e.titulo AS tempestade, o.magnitude_unidade, max(o.magnitude_valor) AS magnitude_max,\n",
+        "  min(o.data) AS primeiro_dia, max(o.data) AS ultimo_dia, count(*) AS observacoes\n",
+        "FROM ft03_final.gold.fato_evento_observacao o JOIN ft03_final.gold.fato_evento e USING (evento_id)\n",
+        "WHERE e.categoria_id = 'severeStorms' AND o.magnitude_valor IS NOT NULL\n",
+        "GROUP BY ALL ORDER BY magnitude_max DESC LIMIT 10"
+      ]
+    },
+    {
+      "name": "ds_abertos",
+      "displayName": "PN-06 eventos abertos por categoria",
+      "queryLines": [
+        "SELECT c.titulo AS categoria, count(*) AS abertos, round(avg(duracao_dias), 0) AS dias_abertos_medio,\n",
+        "  max(duracao_dias) AS dias_abertos_max\n",
+        "FROM ft03_final.gold.fato_evento e JOIN ft03_final.gold.dim_categoria c USING (categoria_id)\n",
+        "WHERE aberto GROUP BY ALL"
+      ]
+    },
+    {
+      "name": "ds_mapa",
+      "displayName": "Mapa: primeira observação de cada evento",
+      "queryLines": [
+        "SELECT e.evento_id, e.titulo AS evento, c.titulo AS categoria, e.aberto, o.data, o.latitude, o.longitude\n",
+        "FROM ft03_final.gold.fato_evento e\n",
+        "JOIN ft03_final.gold.dim_categoria c USING (categoria_id)\n",
+        "JOIN (SELECT evento_id, min_by(latitude, data) AS latitude, min_by(longitude, data) AS longitude, min(data) AS data\n",
+        "      FROM ft03_final.gold.fato_evento_observacao GROUP BY evento_id) o USING (evento_id)"
+      ]
+    },
+    {
+      "name": "ds_abertos_lista",
+      "displayName": "PN-06 lista de eventos abertos",
+      "queryLines": [
+        "SELECT e.titulo AS evento, c.titulo AS categoria, e.data_inicio, e.data_ultima_observacao,\n",
+        "  e.duracao_dias AS dias_aberto, e.qtd_geometrias AS observacoes, coalesce(p.nome_pt, 'Sem país (mar ou gelo)') AS pais\n",
+        "FROM ft03_final.gold.fato_evento e\n",
+        "JOIN ft03_final.gold.dim_categoria c USING (categoria_id)\n",
+        "LEFT JOIN ft03_final.gold.dim_pais p USING (pais_ne_id)\n",
+        "WHERE e.aberto ORDER BY e.duracao_dias DESC"
+      ]
+    },
+    {
+      "name": "ds_longos",
+      "displayName": "PN-02 eventos fechados mais longos",
+      "queryLines": [
+        "SELECT e.titulo AS evento, c.titulo AS categoria, e.data_inicio, e.data_fechamento, e.duracao_dias\n",
+        "FROM ft03_final.gold.fato_evento e JOIN ft03_final.gold.dim_categoria c USING (categoria_id)\n",
+        "WHERE NOT e.aberto ORDER BY e.duracao_dias DESC LIMIT 10"
+      ]
+    },
+    {
+      "name": "ds_qualidade",
+      "displayName": "Qualidade: última validação",
+      "queryLines": [
+        "SELECT regra, descricao, violacoes, critica, status, executado_em\n",
+        "FROM ft03_final.controle.validacoes\n",
+        "WHERE executado_em = (SELECT max(executado_em) FROM ft03_final.controle.validacoes)\n",
+        "ORDER BY regra"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "visao_geral",
+      "displayName": "Visão geral",
+      "layout": [
+        {
+          "widget": {
+            "name": "titulo",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# Radar de eventos naturais\n",
+                "NASA EONET, NASA POWER e World Bank, Gold do catálogo `ft03_final`, atualizada pelo Job `ft03_radar_eventos_naturais`. Use o botão Ask Genie para perguntar sobre os dados."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_eventos",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_indicadores",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "name": "sum(eventos)",
+                      "expression": "SUM(`eventos`)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(eventos)",
+                  "displayName": "Eventos"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Eventos"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 1,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_abertos",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_indicadores",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "name": "sum(abertos)",
+                      "expression": "SUM(`abertos`)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(abertos)",
+                  "displayName": "Abertos agora"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Abertos agora"
+              }
+            }
+          },
+          "position": {
+            "x": 1,
+            "y": 1,
+            "width": 1,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_paises",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_indicadores",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "name": "sum(paises)",
+                      "expression": "SUM(`paises`)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(paises)",
+                  "displayName": "Países com evento"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Países com evento"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 1,
+            "width": 1,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_observacoes",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_indicadores",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "name": "sum(observacoes)",
+                      "expression": "SUM(`observacoes`)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(observacoes)",
+                  "displayName": "Observações"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Observações"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 1,
+            "width": 1,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_pontos_clima",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_indicadores",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "name": "sum(pontos_clima)",
+                      "expression": "SUM(`pontos_clima`)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(pontos_clima)",
+                  "displayName": "Pontos com clima"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Pontos com clima"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 1,
+            "width": 1,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_falhas_criticas",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_indicadores",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "name": "sum(falhas_criticas)",
+                      "expression": "SUM(`falhas_criticas`)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(falhas_criticas)",
+                  "displayName": "Falhas críticas de qualidade"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Falhas críticas de qualidade"
+              }
+            }
+          },
+          "position": {
+            "x": 5,
+            "y": 1,
+            "width": 1,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "pn01_mes",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_categoria_mes",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "name": "monthly(mes)",
+                      "expression": "DATE_TRUNC(\"MONTH\", `mes`)"
+                    },
+                    {
+                      "name": "sum(eventos_iniciados)",
+                      "expression": "SUM(`eventos_iniciados`)"
+                    },
+                    {
+                      "name": "categoria",
+                      "expression": "`categoria`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "monthly(mes)",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "Mês",
+                  "axis": {
+                    "title": "Mês"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(eventos_iniciados)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Eventos iniciados",
+                  "axis": {
+                    "title": "Eventos iniciados"
+                  }
+                },
+                "color": {
+                  "fieldName": "categoria",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "categoria"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "PN-01 Eventos iniciados por mês e categoria"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 4,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "pn06_abertos",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_abertos",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "name": "categoria",
+                      "expression": "`categoria`"
+                    },
+                    {
+                      "name": "sum(abertos)",
+                      "expression": "SUM(`abertos`)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "categoria",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Categoria",
+                  "axis": {
+                    "title": "Categoria"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(abertos)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Abertos",
+                  "axis": {
+                    "title": "Abertos"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "PN-06 Eventos abertos por categoria"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 3,
+            "width": 2,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "pn01_fechados",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_categoria_mes",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "name": "monthly(mes)",
+                      "expression": "DATE_TRUNC(\"MONTH\", `mes`)"
+                    },
+                    {
+                      "name": "sum(eventos_fechados)",
+                      "expression": "SUM(`eventos_fechados`)"
+                    },
+                    {
+                      "name": "categoria",
+                      "expression": "`categoria`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "monthly(mes)",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "Mês",
+                  "axis": {
+                    "title": "Mês"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(eventos_fechados)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Eventos fechados",
+                  "axis": {
+                    "title": "Eventos fechados"
+                  }
+                },
+                "color": {
+                  "fieldName": "categoria",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "categoria"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "PN-01 Eventos fechados por mês e categoria"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 9,
+            "width": 6,
+            "height": 5
+          }
+        }
+      ]
+    },
+    {
+      "name": "situacao_atual",
+      "displayName": "Situação atual",
+      "layout": [
+        {
+          "widget": {
+            "name": "titulo_p2",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Situação atual\n",
+                "PN-06. Eventos ainda abertos no EONET, do mais antigo para o mais recente. Dias aberto = hoje menos o início."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "pn06_dias",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_abertos",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "name": "categoria",
+                      "expression": "`categoria`"
+                    },
+                    {
+                      "name": "sum(dias_abertos_medio)",
+                      "expression": "SUM(`dias_abertos_medio`)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "categoria",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Categoria",
+                  "axis": {
+                    "title": "Categoria"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(dias_abertos_medio)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Dias (média)",
+                  "axis": {
+                    "title": "Dias (média)"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "PN-06 Dias abertos em média, por categoria"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 3,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "pn06_max",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_abertos",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "name": "categoria",
+                      "expression": "`categoria`"
+                    },
+                    {
+                      "name": "sum(dias_abertos_max)",
+                      "expression": "SUM(`dias_abertos_max`)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "categoria",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Categoria",
+                  "axis": {
+                    "title": "Categoria"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(dias_abertos_max)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Dias",
+                  "axis": {
+                    "title": "Dias"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "PN-06 Evento aberto há mais tempo, por categoria (dias)"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 1,
+            "width": 3,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "pn06_lista",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_abertos_lista",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "evento",
+                      "expression": "`evento`"
+                    },
+                    {
+                      "name": "categoria",
+                      "expression": "`categoria`"
+                    },
+                    {
+                      "name": "pais",
+                      "expression": "`pais`"
+                    },
+                    {
+                      "name": "data_inicio",
+                      "expression": "`data_inicio`"
+                    },
+                    {
+                      "name": "data_ultima_observacao",
+                      "expression": "`data_ultima_observacao`"
+                    },
+                    {
+                      "name": "dias_aberto",
+                      "expression": "`dias_aberto`"
+                    },
+                    {
+                      "name": "observacoes",
+                      "expression": "`observacoes`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "table",
+              "allowHTMLByDefault": false,
+              "condensed": true,
+              "withRowNumber": false,
+              "invisibleColumns": [],
+              "itemsPerPage": 25,
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "evento",
+                    "displayName": "Evento",
+                    "title": "Evento",
+                    "type": "string",
+                    "displayAs": "string",
+                    "alignContent": "left",
+                    "visible": true,
+                    "order": 100000,
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "preserveWhitespace": false,
+                    "useMonospaceFont": false
+                  },
+                  {
+                    "fieldName": "categoria",
+                    "displayName": "Categoria",
+                    "title": "Categoria",
+                    "type": "string",
+                    "displayAs": "string",
+                    "alignContent": "left",
+                    "visible": true,
+                    "order": 100001,
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "preserveWhitespace": false,
+                    "useMonospaceFont": false
+                  },
+                  {
+                    "fieldName": "pais",
+                    "displayName": "País",
+                    "title": "País",
+                    "type": "string",
+                    "displayAs": "string",
+                    "alignContent": "left",
+                    "visible": true,
+                    "order": 100002,
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "preserveWhitespace": false,
+                    "useMonospaceFont": false
+                  },
+                  {
+                    "fieldName": "data_inicio",
+                    "displayName": "Início",
+                    "title": "Início",
+                    "type": "date",
+                    "displayAs": "datetime",
+                    "alignContent": "left",
+                    "visible": true,
+                    "order": 100003,
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "preserveWhitespace": false,
+                    "useMonospaceFont": false,
+                    "dateTimeFormat": "DD/MM/YYYY"
+                  },
+                  {
+                    "fieldName": "data_ultima_observacao",
+                    "displayName": "Última observação",
+                    "title": "Última observação",
+                    "type": "date",
+                    "displayAs": "datetime",
+                    "alignContent": "left",
+                    "visible": true,
+                    "order": 100004,
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "preserveWhitespace": false,
+                    "useMonospaceFont": false,
+                    "dateTimeFormat": "DD/MM/YYYY"
+                  },
+                  {
+                    "fieldName": "dias_aberto",
+                    "displayName": "Dias aberto",
+                    "title": "Dias aberto",
+                    "type": "integer",
+                    "displayAs": "number",
+                    "alignContent": "right",
+                    "visible": true,
+                    "order": 100005,
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "preserveWhitespace": false,
+                    "useMonospaceFont": false,
+                    "numberFormat": "0"
+                  },
+                  {
+                    "fieldName": "observacoes",
+                    "displayName": "Observações",
+                    "title": "Observações",
+                    "type": "integer",
+                    "displayAs": "number",
+                    "alignContent": "right",
+                    "visible": true,
+                    "order": 100006,
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "preserveWhitespace": false,
+                    "useMonospaceFont": false,
+                    "numberFormat": "0"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "PN-06 Eventos abertos agora"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 6,
+            "width": 6,
+            "height": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "clima_paises",
+      "displayName": "Clima e países",
+      "layout": [
+        {
+          "widget": {
+            "name": "titulo_p3",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Clima e países\n",
+                "PN-02, PN-03 e PN-04. O clima vem do NASA POWER só para os pontos do recorte D-14; a população vem do World Bank."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "pn02_duracao",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_duracao",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "name": "categoria",
+                      "expression": "`categoria`"
+                    },
+                    {
+                      "name": "sum(duracao_media_dias)",
+                      "expression": "SUM(`duracao_media_dias`)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "categoria",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Categoria",
+                  "axis": {
+                    "title": "Categoria"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(duracao_media_dias)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Dias",
+                  "axis": {
+                    "title": "Dias"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "PN-02 Duração média dos eventos fechados (dias)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "pn02_longos",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_longos",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "evento",
+                      "expression": "`evento`"
+                    },
+                    {
+                      "name": "categoria",
+                      "expression": "`categoria`"
+                    },
+                    {
+                      "name": "data_inicio",
+                      "expression": "`data_inicio`"
+                    },
+                    {
+                      "name": "data_fechamento",
+                      "expression": "`data_fechamento`"
+                    },
+                    {
+                      "name": "duracao_dias",
+                      "expression": "`duracao_dias`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "table",
+              "allowHTMLByDefault": false,
+              "condensed": true,
+              "withRowNumber": false,
+              "invisibleColumns": [],
+              "itemsPerPage": 25,
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "evento",
+                    "displayName": "Evento",
+                    "title": "Evento",
+                    "type": "string",
+                    "displayAs": "string",
+                    "alignContent": "left",
+                    "visible": true,
+                    "order": 100000,
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "preserveWhitespace": false,
+                    "useMonospaceFont": false
+                  },
+                  {
+                    "fieldName": "categoria",
+                    "displayName": "Categoria",
+                    "title": "Categoria",
+                    "type": "string",
+                    "displayAs": "string",
+                    "alignContent": "left",
+                    "visible": true,
+                    "order": 100001,
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "preserveWhitespace": false,
+                    "useMonospaceFont": false
+                  },
+                  {
+                    "fieldName": "data_inicio",
+                    "displayName": "Início",
+                    "title": "Início",
+                    "type": "date",
+                    "displayAs": "datetime",
+                    "alignContent": "left",
+                    "visible": true,
+                    "order": 100002,
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "preserveWhitespace": false,
+                    "useMonospaceFont": false,
+                    "dateTimeFormat": "DD/MM/YYYY"
+                  },
+                  {
+                    "fieldName": "data_fechamento",
+                    "displayName": "Fechamento",
+                    "title": "Fechamento",
+                    "type": "date",
+                    "displayAs": "datetime",
+                    "alignContent": "left",
+                    "visible": true,
+                    "order": 100003,
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "preserveWhitespace": false,
+                    "useMonospaceFont": false,
+                    "dateTimeFormat": "DD/MM/YYYY"
+                  },
+                  {
+                    "fieldName": "duracao_dias",
+                    "displayName": "Dias",
+                    "title": "Dias",
+                    "type": "integer",
+                    "displayAs": "number",
+                    "alignContent": "right",
+                    "visible": true,
+                    "order": 100004,
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "preserveWhitespace": false,
+                    "useMonospaceFont": false,
+                    "numberFormat": "0"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "PN-02 Os 10 eventos fechados mais longos"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 1,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "pn03_clima",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_clima",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "categoria",
+                      "expression": "`categoria`"
+                    },
+                    {
+                      "name": "eventos_com_clima",
+                      "expression": "`eventos_com_clima`"
+                    },
+                    {
+                      "name": "dif_temp_max_c",
+                      "expression": "`dif_temp_max_c`"
+                    },
+                    {
+                      "name": "dif_chuva_mm_dia",
+                      "expression": "`dif_chuva_mm_dia`"
+                    },
+                    {
+                      "name": "dif_vento_m_s",
+                      "expression": "`dif_vento_m_s`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "table",
+              "allowHTMLByDefault": false,
+              "condensed": true,
+              "withRowNumber": false,
+              "invisibleColumns": [],
+              "itemsPerPage": 25,
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "categoria",
+                    "displayName": "Categoria",
+                    "title": "Categoria",
+                    "type": "string",
+                    "displayAs": "string",
+                    "alignContent": "left",
+                    "visible": true,
+                    "order": 100000,
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "preserveWhitespace": false,
+                    "useMonospaceFont": false
+                  },
+                  {
+                    "fieldName": "eventos_com_clima",
+                    "displayName": "Eventos com clima",
+                    "title": "Eventos com clima",
+                    "type": "integer",
+                    "displayAs": "number",
+                    "alignContent": "right",
+                    "visible": true,
+                    "order": 100001,
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "preserveWhitespace": false,
+                    "useMonospaceFont": false,
+                    "numberFormat": "0"
+                  },
+                  {
+                    "fieldName": "dif_temp_max_c",
+                    "displayName": "Dif. temp. máx. (°C)",
+                    "title": "Dif. temp. máx. (°C)",
+                    "type": "float",
+                    "displayAs": "number",
+                    "alignContent": "right",
+                    "visible": true,
+                    "order": 100002,
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "preserveWhitespace": false,
+                    "useMonospaceFont": false,
+                    "numberFormat": "0.00"
+                  },
+                  {
+                    "fieldName": "dif_chuva_mm_dia",
+                    "displayName": "Dif. chuva (mm/dia)",
+                    "title": "Dif. chuva (mm/dia)",
+                    "type": "float",
+                    "displayAs": "number",
+                    "alignContent": "right",
+                    "visible": true,
+                    "order": 100003,
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "preserveWhitespace": false,
+                    "useMonospaceFont": false,
+                    "numberFormat": "0.00"
+                  },
+                  {
+                    "fieldName": "dif_vento_m_s",
+                    "displayName": "Dif. vento (m/s)",
+                    "title": "Dif. vento (m/s)",
+                    "type": "float",
+                    "displayAs": "number",
+                    "alignContent": "right",
+                    "visible": true,
+                    "order": 100004,
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "preserveWhitespace": false,
+                    "useMonospaceFont": false,
+                    "numberFormat": "0.00"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "PN-03 Clima nos dias do evento menos os 30 dias anteriores (média)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 7,
+            "width": 6,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "pn04_paises",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_pais",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "pais",
+                      "expression": "`pais`"
+                    },
+                    {
+                      "name": "faixa_renda",
+                      "expression": "`faixa_renda`"
+                    },
+                    {
+                      "name": "eventos",
+                      "expression": "`eventos`"
+                    },
+                    {
+                      "name": "eventos_por_milhao_hab",
+                      "expression": "`eventos_por_milhao_hab`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "table",
+              "allowHTMLByDefault": false,
+              "condensed": true,
+              "withRowNumber": false,
+              "invisibleColumns": [],
+              "itemsPerPage": 25,
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "pais",
+                    "displayName": "País",
+                    "title": "País",
+                    "type": "string",
+                    "displayAs": "string",
+                    "alignContent": "left",
+                    "visible": true,
+                    "order": 100000,
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "preserveWhitespace": false,
+                    "useMonospaceFont": false
+                  },
+                  {
+                    "fieldName": "faixa_renda",
+                    "displayName": "Faixa de renda",
+                    "title": "Faixa de renda",
+                    "type": "string",
+                    "displayAs": "string",
+                    "alignContent": "left",
+                    "visible": true,
+                    "order": 100001,
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "preserveWhitespace": false,
+                    "useMonospaceFont": false
+                  },
+                  {
+                    "fieldName": "eventos",
+                    "displayName": "Eventos",
+                    "title": "Eventos",
+                    "type": "integer",
+                    "displayAs": "number",
+                    "alignContent": "right",
+                    "visible": true,
+                    "order": 100002,
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "preserveWhitespace": false,
+                    "useMonospaceFont": false,
+                    "numberFormat": "0"
+                  },
+                  {
+                    "fieldName": "eventos_por_milhao_hab",
+                    "displayName": "Eventos por milhão de hab.",
+                    "title": "Eventos por milhão de hab.",
+                    "type": "float",
+                    "displayAs": "number",
+                    "alignContent": "right",
+                    "visible": true,
+                    "order": 100003,
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "preserveWhitespace": false,
+                    "useMonospaceFont": false,
+                    "numberFormat": "0.00"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "PN-04 Países com mais eventos por milhão de habitantes (2025 em diante)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 3,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "pn04_renda",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_renda",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "name": "faixa_renda",
+                      "expression": "`faixa_renda`"
+                    },
+                    {
+                      "name": "sum(eventos)",
+                      "expression": "SUM(`eventos`)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "faixa_renda",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Faixa de renda",
+                  "axis": {
+                    "title": "Faixa de renda"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(eventos)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Eventos",
+                  "axis": {
+                    "title": "Eventos"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "PN-04 Eventos por faixa de renda do país (2025 em diante)"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 11,
+            "width": 3,
+            "height": 7
+          }
+        }
+      ]
+    },
+    {
+      "name": "tempestades_qualidade",
+      "displayName": "Tempestades e qualidade",
+      "layout": [
+        {
+          "widget": {
+            "name": "titulo_p4",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Tempestades e qualidade\n",
+                "PN-05 e o resultado da última execução do `06_validacao` (regras críticas e reconciliação entre camadas)."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "pn05_tempestades",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_tempestades",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "tempestade",
+                      "expression": "`tempestade`"
+                    },
+                    {
+                      "name": "magnitude_unidade",
+                      "expression": "`magnitude_unidade`"
+                    },
+                    {
+                      "name": "magnitude_max",
+                      "expression": "`magnitude_max`"
+                    },
+                    {
+                      "name": "primeiro_dia",
+                      "expression": "`primeiro_dia`"
+                    },
+                    {
+                      "name": "ultimo_dia",
+                      "expression": "`ultimo_dia`"
+                    },
+                    {
+                      "name": "observacoes",
+                      "expression": "`observacoes`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "table",
+              "allowHTMLByDefault": false,
+              "condensed": true,
+              "withRowNumber": false,
+              "invisibleColumns": [],
+              "itemsPerPage": 25,
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "tempestade",
+                    "displayName": "Tempestade",
+                    "title": "Tempestade",
+                    "type": "string",
+                    "displayAs": "string",
+                    "alignContent": "left",
+                    "visible": true,
+                    "order": 100000,
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "preserveWhitespace": false,
+                    "useMonospaceFont": false
+                  },
+                  {
+                    "fieldName": "magnitude_unidade",
+                    "displayName": "Unidade",
+                    "title": "Unidade",
+                    "type": "string",
+                    "displayAs": "string",
+                    "alignContent": "left",
+                    "visible": true,
+                    "order": 100001,
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "preserveWhitespace": false,
+                    "useMonospaceFont": false
+                  },
+                  {
+                    "fieldName": "magnitude_max",
+                    "displayName": "Magnitude máxima",
+                    "title": "Magnitude máxima",
+                    "type": "float",
+                    "displayAs": "number",
+                    "alignContent": "right",
+                    "visible": true,
+                    "order": 100002,
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "preserveWhitespace": false,
+                    "useMonospaceFont": false,
+                    "numberFormat": "0.00"
+                  },
+                  {
+                    "fieldName": "primeiro_dia",
+                    "displayName": "Primeiro dia",
+                    "title": "Primeiro dia",
+                    "type": "date",
+                    "displayAs": "datetime",
+                    "alignContent": "left",
+                    "visible": true,
+                    "order": 100003,
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "preserveWhitespace": false,
+                    "useMonospaceFont": false,
+                    "dateTimeFormat": "DD/MM/YYYY"
+                  },
+                  {
+                    "fieldName": "ultimo_dia",
+                    "displayName": "Último dia",
+                    "title": "Último dia",
+                    "type": "date",
+                    "displayAs": "datetime",
+                    "alignContent": "left",
+                    "visible": true,
+                    "order": 100004,
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "preserveWhitespace": false,
+                    "useMonospaceFont": false,
+                    "dateTimeFormat": "DD/MM/YYYY"
+                  },
+                  {
+                    "fieldName": "observacoes",
+                    "displayName": "Observações",
+                    "title": "Observações",
+                    "type": "integer",
+                    "displayAs": "number",
+                    "alignContent": "right",
+                    "visible": true,
+                    "order": 100005,
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "preserveWhitespace": false,
+                    "useMonospaceFont": false,
+                    "numberFormat": "0"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "PN-05 Tempestades com maior magnitude registrada"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "qualidade",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_qualidade",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "regra",
+                      "expression": "`regra`"
+                    },
+                    {
+                      "name": "descricao",
+                      "expression": "`descricao`"
+                    },
+                    {
+                      "name": "violacoes",
+                      "expression": "`violacoes`"
+                    },
+                    {
+                      "name": "critica",
+                      "expression": "`critica`"
+                    },
+                    {
+                      "name": "status",
+                      "expression": "`status`"
+                    },
+                    {
+                      "name": "executado_em",
+                      "expression": "`executado_em`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "table",
+              "allowHTMLByDefault": false,
+              "condensed": true,
+              "withRowNumber": false,
+              "invisibleColumns": [],
+              "itemsPerPage": 25,
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "regra",
+                    "displayName": "Regra",
+                    "title": "Regra",
+                    "type": "string",
+                    "displayAs": "string",
+                    "alignContent": "left",
+                    "visible": true,
+                    "order": 100000,
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "preserveWhitespace": false,
+                    "useMonospaceFont": false
+                  },
+                  {
+                    "fieldName": "descricao",
+                    "displayName": "Descrição",
+                    "title": "Descrição",
+                    "type": "string",
+                    "displayAs": "string",
+                    "alignContent": "left",
+                    "visible": true,
+                    "order": 100001,
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "preserveWhitespace": false,
+                    "useMonospaceFont": false
+                  },
+                  {
+                    "fieldName": "violacoes",
+                    "displayName": "Violações",
+                    "title": "Violações",
+                    "type": "integer",
+                    "displayAs": "number",
+                    "alignContent": "right",
+                    "visible": true,
+                    "order": 100002,
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "preserveWhitespace": false,
+                    "useMonospaceFont": false,
+                    "numberFormat": "0"
+                  },
+                  {
+                    "fieldName": "critica",
+                    "displayName": "Crítica",
+                    "title": "Crítica",
+                    "type": "string",
+                    "displayAs": "string",
+                    "alignContent": "left",
+                    "visible": true,
+                    "order": 100003,
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "preserveWhitespace": false,
+                    "useMonospaceFont": false
+                  },
+                  {
+                    "fieldName": "status",
+                    "displayName": "Status",
+                    "title": "Status",
+                    "type": "string",
+                    "displayAs": "string",
+                    "alignContent": "left",
+                    "visible": true,
+                    "order": 100004,
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "preserveWhitespace": false,
+                    "useMonospaceFont": false
+                  },
+                  {
+                    "fieldName": "executado_em",
+                    "displayName": "Executado em",
+                    "title": "Executado em",
+                    "type": "datetime",
+                    "displayAs": "datetime",
+                    "alignContent": "left",
+                    "visible": true,
+                    "order": 100005,
+                    "allowHTML": false,
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "highlightLinks": false,
+                    "imageHeight": "",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "preserveWhitespace": false,
+                    "useMonospaceFont": false,
+                    "dateTimeFormat": "DD/MM/YYYY HH:mm"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Qualidade: resultado da última execução do 06_validacao"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 7,
+            "width": 6,
+            "height": 8
+          }
+        }
+      ]
+    }
+  ]
+}

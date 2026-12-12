@@ -15,3 +15,16 @@ O projeto é individual (Freitas). Os papéis abaixo são os "chapéus" que o Cl
 | 9 | Revisor de segurança | sem credenciais, sem e-mail, sem caminho pessoal no Git | `security-review` | varredura limpa antes do push |
 | 10 | Documentador | README técnico, docs, evidências | `portal-documentacao-projeto`, `documentacao-tecnica-pad` | README cobre os 5 itens do enunciado |
 | 11 | Banca simulada | perguntas no estilo da avaliação ao vivo ("por que assim e não assado?") | `ensaio-apresentacao-sismos-clima` (modelo) | Freitas responde sem consultar |
+
+## Squad do dashboard e do Genie (RF-18, 12/12/2026)
+
+| Papel | Responsabilidade | Referência | Pronto quando |
+|---|---|---|---|
+| Dono do produto | decisões que cada página apoia (situação atual, tendência, impacto por país, clima, qualidade) | perguntas-de-negocio.md | cada página responde a uma decisão |
+| Analista de BI | datasets SQL sobre a Gold, contadores, gráficos, tabelas, filtros | skill `curso-aibi-dashboards-databricks`; docs.databricks.com/aws/en/dashboards | números do painel batem com as células PN do `04_gold` |
+| Designer de visualização | tipo de gráfico por pergunta, títulos que dizem o que se vê, cor por categoria igual em todas as páginas, páginas curtas | skill `dataviz`; release notes AI/BI 2026 (cores consistentes, mapeamento de cores, temas) | sem gráfico de pizza, sem eixo sem título, sem cor sem significado |
+| Especialista Genie | Genie Agent ligado ao painel, instruções em português, perguntas de exemplo, tabelas e comentários | docs.databricks.com/aws/en/dashboards/genie-spaces | o agente responde às PN-01 a PN-06 com SQL conferível |
+| Engenheiro de dados | consultas dos datasets testadas, painel versionado em `dashboards/*.lvdash.json` | docs.databricks.com/aws/en/dashboards/automate/git-support | consultas rodam sem erro e o arquivo abre pela Git folder |
+| QA de dados | conferência dos números contra a Gold e as regras do `06_validacao` | skill `dados-sem-inferencia` | nenhum número sem origem; o que não tiver fonte fica A validar |
+| Banca de revisão | leitura independente: um gestor, um analista e um avaliador do curso | `ensaio-apresentacao-sismos-clima` (modelo) | cada página entendida sem explicação oral |
+
