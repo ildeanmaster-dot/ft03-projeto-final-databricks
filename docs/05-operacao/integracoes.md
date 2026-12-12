@@ -9,7 +9,7 @@ Conferido na documentação oficial em 12/12/2026 e testado no workspace Free Ed
 | `ft03-genie-radar` | `/api/2.0/mcp/genie/<id do Genie Agent>` | Perguntas em linguagem natural sobre a Gold, pelo Genie Agent do painel | Testado 12/12 |
 | `ft03-sql` | `/api/2.0/mcp/sql` | SQL direto no warehouse (tem `execute_sql_read_only`) | Testado 12/12 |
 | `ft03-funcoes-system-ai` | `/api/2.0/mcp/functions/system/ai` | Funções de sistema do Unity Catalog | Conectado 12/12 |
-| `ft03-funcoes-gold` | `/api/2.0/mcp/functions/ft03_final/gold` | Funções do Radar criadas pelo notebook 09 | A validar |
+| `ft03-funcoes-gold` | `/api/2.0/mcp/functions/ft03_final/gold` | Funções do Radar criadas pelo notebook 09: `fn_eventos_pais`, `fn_eventos_abertos`, `fn_clima_evento` | Testado 12/12 |
 
 ## Como funciona
 

@@ -61,11 +61,11 @@ RETURN
 spark.sql(f"""
 CREATE OR REPLACE FUNCTION {G}.fn_clima_evento(
     p_evento_id STRING COMMENT 'Id do evento no EONET, ex.: EONET_12345 (use fn_eventos_abertos para achar ids)')
-RETURNS TABLE (evento_id STRING, titulo STRING, temp_max_evento_c DOUBLE, temp_max_antes_c DOUBLE,
+RETURNS TABLE (evento_id STRING, titulo STRING, dias_evento BIGINT, dias_antes BIGINT, temp_max_evento_c DOUBLE, temp_max_antes_c DOUBLE,
                chuva_evento_mm_dia DOUBLE, chuva_antes_mm_dia DOUBLE, vento_evento_m_s DOUBLE, vento_antes_m_s DOUBLE)
-COMMENT 'Radar de eventos naturais: clima do NASA POWER no ponto do evento, média dos dias do evento contra a média dos 30 dias anteriores. Só existe para os eventos da amostra com clima carregado.'
+COMMENT 'Radar de eventos naturais: clima do NASA POWER no ponto do evento, média dos dias do evento contra a média dos 30 dias anteriores, com quantos dias entraram em cada média. Só existe para os eventos da amostra com clima carregado.'
 RETURN
-    SELECT a.evento_id, e.titulo, a.temp_max_evento_c, a.temp_max_antes_c,
+    SELECT a.evento_id, e.titulo, a.dias_evento, a.dias_antes, a.temp_max_evento_c, a.temp_max_antes_c,
            a.chuva_evento_mm_dia, a.chuva_antes_mm_dia, a.vento_evento_m_s, a.vento_antes_m_s
     FROM {G}.agg_anomalia_clima_evento a JOIN {G}.fato_evento e USING (evento_id)
     WHERE a.evento_id = p_evento_id
@@ -79,4 +79,4 @@ display(spark.sql(f"SELECT * FROM {G}.fn_eventos_abertos('Volcan', 5)"))
 exemplo = spark.sql(f"SELECT evento_id FROM {G}.agg_anomalia_clima_evento LIMIT 1").first()  # um evento com clima
 if exemplo:
     display(spark.sql(f"SELECT * FROM {G}.fn_clima_evento('{exemplo.evento_id}')"))
-display(spark.sql(f"SHOW USER FUNCTIONS IN {G}"))
+display(spark.sql(f"SELECT routine_name, comment FROM {CATALOGO}.information_schema.routines WHERE routine_schema = 'gold' ORDER BY routine_name"))  # SHOW FUNCTIONS IN outro catálogo falha (CROSS_CATALOG_SCHEMA_REFERENCE)
