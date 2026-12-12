@@ -6,19 +6,22 @@
 | Painel "Radar de eventos naturais" | `dashboards/radar_eventos_naturais.lvdash.json` | versionado no Git; aparece como painel na Git folder (Git folders para dashboards, GA em 16/07/2026) |
 | Genie Agent "Radar de eventos naturais: pergunte aos dados" | criado na interface e ligado ao painel em Settings > General > Link existing Genie Agent | o Git não guarda o agente nem o warehouse do painel |
 
-## Páginas e decisão que cada uma apoia (versão 2, 12/12/2026)
-Grade de 12 colunas (`GRID_V1`), tema escuro próprio (`uiSettings.theme`), uma cor fixa por categoria em todos os gráficos (paleta conferida para daltonismo no modo escuro), Genie ligado no arquivo (`uiSettings.genieSpace.overrideId`) e filtro global de categoria. Cada página abre com um texto curto que diz a pergunta e como ler.
+## Páginas, filtros e decisão que cada uma apoia (versão 4, 12/12/2026)
+Grade de 12 colunas (`GRID_V1`), tema escuro próprio (`uiSettings.theme`), uma cor fixa por categoria (paleta Okabe-Ito, segura para daltonismo), Genie ligado no arquivo (`uiSettings.genieSpace.overrideId`). A versão 4 replica o mockup de filtros aprovado pela banca (8 perfis, rodada 6, média 9,2, menor nota 9,0) e pelo Freitas.
 
-| Página | Pergunta | Visuais |
-|---|---|---|
-| Panorama | quanto está acontecendo e qual categoria puxa o volume | 6 contadores, área empilhada mensal (PN-01), rosca com o peso de cada categoria, mapa da primeira observação, mapa de calor mês x categoria |
-| Situação atual | o que está aberto agora e há quanto tempo | 4 contadores (abertos, com observação em 30 dias, abertos há mais de 1 ano, aberto há mais tempo), abertos e dias médios por categoria (PN-06), mapa, lista dos abertos |
-| Impacto por país | onde o impacto por habitante é maior | eventos por milhão de habitantes e volume absoluto (PN-04), faixa de renda, tabela |
-| Clima no evento | o clima muda quando o evento acontece | diferença de temperatura máxima, chuva e vento contra os 30 dias anteriores (PN-03), tabela com o tamanho da amostra |
-| Intensidade e duração | quais eventos foram mais fortes e mais longos | 10 tempestades de maior magnitude (PN-05), duração média dos fechados e 10 mais longos (PN-02) |
-| Qualidade dos dados | posso confiar nestes números | 3 contadores e regras da última execução do `06_validacao` |
+**Filtros globais (7):** Categoria, Ano, Mês do ano, País, Continente, Situação (aberto ou fechado) e Período (data de início do evento). Para valerem em todas as páginas, todos os datasets de evento têm as mesmas colunas de recorte, tiradas de `fato_evento` e `dim_pais` (país e continente do Natural Earth; sem país = "Sem país atribuído", eventos no mar e no gelo). A página Qualidade não recebe filtros globais (regras não têm data nem país) e a Situação atual ignora o filtro Situação (só tem abertos).
 
-O filtro de categoria vale para os gráficos que têm a coluna categoria; os contadores do topo mostram o total. Todos os 14 datasets leem `ft03_final.gold` e `ft03_final.controle.validacoes` e foram executados sem erro num Spark local com o esquema da Gold.
+| Página | Pergunta | Filtros da página | Visuais |
+|---|---|---|---|
+| Panorama | onde e quando a natureza mais agiu | só os globais | 4 contadores, área mensal desde jan/2025 (PN-01), total por categoria (drill-through para o Detalhe), mapa da primeira observação em 12 meses, fontes |
+| Situação atual | o que está aberto agora e há quanto tempo | tempo aberto, observado nos últimos 30 dias | 4 contadores, abertos por categoria (PN-06), mapa, lista; clique filtra a página |
+| Impacto por país | onde o impacto por habitante é maior | porte do país pela população, faixa de renda | mapa e ranking de eventos por milhão recalculados depois do filtro (PN-04), eventos por faixa de renda e por porte, detalhe por país |
+| Clima no evento | o clima muda quando o evento acontece | só os globais | diferenças de temperatura máxima, chuva e vento contra os 30 dias anteriores (PN-03), tabela com o n |
+| Intensidade e duração | quais eventos foram mais fortes e mais longos | faixa de duração | tempestades por magnitude (PN-05), duração média dos fechados e fechados do mais longo ao mais curto (PN-02) |
+| Qualidade dos dados | posso confiar nestes números | status, regra crítica | 4 contadores e regras da última execução do `06_validacao` |
+| Detalhe da categoria | lista exata para investigar | categoria, fonte, busca por nome | eventos por fonte (um evento com duas fontes aparece em duas linhas) |
+
+Os rankings não usam mais LIMIT no SQL, porque o LIMIT cortava antes do filtro: as listas vêm ordenadas e o filtro age sobre todas as linhas. Os 13 datasets e as consultas de cada widget foram executados sem erro num Spark local com o esquema da Gold. A validar na tela: a razão eventos por milhão no widget, a busca por nome (`filter-text-entry`) e a ordem do Mês do ano.
 
 ## Publicação
 1. Pull na Git folder.
