@@ -44,7 +44,7 @@ Refeita inteira a cada execução. Decide a ordem das coordenadas de cada Polygo
 |---|---|---|
 | geometria_id, evento_id, titulo | Polígono e evento | Origem |
 | paises_titulo | Texto depois de `Flood in` e antes do id no título | Cálculo (regex sobre a origem) |
-| paises_ne | `pais_ne_id` dos países do título achados nos nomes do Natural Earth (NAME, NAME_LONG, ADMIN, NAME_EN, BRK_NAME, GEOUNIT) | Cálculo |
+| paises_ne | `pais_ne_id` dos países do título achados nos nomes do Natural Earth (NAME, NAME_LONG, ADMIN, NAME_EN, BRK_NAME, GEOUNIT, FORMAL_EN) | Cálculo |
 | casa_ordem_fonte, casa_ordem_trocada | O polígono, na ordem da fonte ou com os pares trocados, toca um país do título (`st_intersects`) | Cálculo |
 | ordem | `fonte`, `trocada`, `nao_confirmada` (vai para as rejeitadas) ou `sem_titulo` (título fora do padrão: fica como veio) | Cálculo (regra D-15) |
 | latitude, longitude | Média dos vértices do anel externo na ordem escolhida | Cálculo |

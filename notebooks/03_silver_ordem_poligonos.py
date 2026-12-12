@@ -71,9 +71,9 @@ display(spark.sql("SELECT count(*) AS poligonos, count(paises_titulo) AS com_pai
 
 # COMMAND ----------
 
-# DBTITLE 1,Nomes dos países no Natural Earth (NAME, NAME_LONG, ADMIN, NAME_EN, BRK_NAME, GEOUNIT)
+# DBTITLE 1,Nomes dos países no Natural Earth (NAME, NAME_LONG, ADMIN, NAME_EN, BRK_NAME, GEOUNIT, FORMAL_EN)
 ultimo = spark.sql(f"SELECT max(_lote_id) FROM {B}.referencia_paises").first()[0]  # carga completa: vale o último lote
-NOMES = ["NAME", "NAME_LONG", "ADMIN", "NAME_EN", "BRK_NAME", "GEOUNIT"]  # variações de nome em inglês da própria fonte
+NOMES = ["NAME", "NAME_LONG", "ADMIN", "NAME_EN", "BRK_NAME", "GEOUNIT", "FORMAL_EN"]  # variações de nome em inglês da própria fonte
 (spark.table(f"{B}.referencia_paises").where(F.col("_lote_id") == ultimo)
     .select(F.explode("features").alias("f"))
     .select(F.col("f.properties.ADM0_A3").alias("pais_ne_id"),
