@@ -1,97 +1,96 @@
 {
   "datasets": [
     {
-      "name": "ds_kpi_panorama",
-      "displayName": "KPIs do panorama",
+      "name": "ds_eventos",
+      "displayName": "Eventos (base): um por linha",
       "queryLines": [
-        "SELECT\n",
-        "  (SELECT count(*) FROM ft03_final.gold.fato_evento) AS eventos,\n",
-        "  (SELECT count_if(aberto) FROM ft03_final.gold.fato_evento) AS abertos,\n",
-        "  (SELECT count(DISTINCT pais_ne_id) FROM ft03_final.gold.fato_evento WHERE pais_ne_id IS NOT NULL) AS paises,\n",
-        "  (SELECT count(*) FROM ft03_final.gold.fato_evento_observacao) AS observacoes,\n",
-        "  (SELECT count(DISTINCT lat_ponto, lon_ponto) FROM ft03_final.gold.fato_clima_ponto_dia) AS pontos_clima,\n",
-        "  (SELECT count_if(critica AND status <> 'ok') FROM ft03_final.controle.validacoes\n",
-        "     WHERE executado_em = (SELECT max(executado_em) FROM ft03_final.controle.validacoes)) AS falhas_criticas"
+        "SELECT e.evento_id, e.titulo AS evento, CASE e.categoria_id WHEN 'wildfires' THEN 'Incêndios' WHEN 'severeStorms' THEN 'Tempestades' WHEN 'floods' THEN 'Enchentes' WHEN 'volcanoes' THEN 'Vulcões' WHEN 'seaLakeIce' THEN 'Gelo marinho e lacustre' ELSE e.categoria_id END AS categoria, e.data_inicio, e.data_ultima_observacao,\n",
+        "  CAST(e.aberto AS INT) AS aberto, CASE WHEN NOT e.aberto THEN e.duracao_dias END AS duracao_fechado,\n",
+        "  e.pais_ne_id, coalesce(p.nome_pt, 'Sem país atribuído') AS pais, o.latitude, o.longitude,\n",
+        "  date_format(e.data_inicio, 'dd/MM/yyyy') AS inicio, date_format(e.data_fechamento, 'dd/MM/yyyy') AS fechamento,\n",
+        "  e.duracao_dias, e.qtd_geometrias AS observacoes\n",
+        "FROM ft03_final.gold.fato_evento e\n",
+        "LEFT JOIN ft03_final.gold.dim_pais p USING (pais_ne_id)\n",
+        "LEFT JOIN (SELECT evento_id, min_by(latitude, data) AS latitude, min_by(longitude, data) AS longitude\n",
+        "   FROM ft03_final.gold.fato_evento_observacao GROUP BY evento_id) o USING (evento_id)"
       ]
     },
     {
-      "name": "ds_kpi_agora",
-      "displayName": "KPIs da situação atual",
+      "name": "ds_abertos",
+      "displayName": "Eventos abertos",
       "queryLines": [
-        "SELECT count(*) AS abertos,\n",
-        "  count_if(data_ultima_observacao >= current_date() - INTERVAL 30 DAYS) AS ativos_30_dias,\n",
-        "  count_if(duracao_dias > 365) AS abertos_mais_de_um_ano,\n",
-        "  max(duracao_dias) AS mais_antigo_dias\n",
-        "FROM ft03_final.gold.fato_evento WHERE aberto"
+        "SELECT e.evento_id, e.titulo AS evento, CASE e.categoria_id WHEN 'wildfires' THEN 'Incêndios' WHEN 'severeStorms' THEN 'Tempestades' WHEN 'floods' THEN 'Enchentes' WHEN 'volcanoes' THEN 'Vulcões' WHEN 'seaLakeIce' THEN 'Gelo marinho e lacustre' ELSE e.categoria_id END AS categoria, e.data_inicio,\n",
+        "  coalesce(p.nome_pt, 'Sem país atribuído') AS pais, o.latitude, o.longitude, e.duracao_dias AS dias_aberto,\n",
+        "  CASE WHEN e.data_ultima_observacao >= current_date() - INTERVAL 30 DAYS THEN 1 ELSE 0 END AS obs_30_dias,\n",
+        "  CASE WHEN e.duracao_dias > 365 THEN 1 ELSE 0 END AS mais_de_um_ano,\n",
+        "  date_format(e.data_inicio, 'dd/MM/yyyy') AS inicio, date_format(e.data_ultima_observacao, 'dd/MM/yyyy') AS ultima_observacao,\n",
+        "  e.qtd_geometrias AS observacoes\n",
+        "FROM ft03_final.gold.fato_evento e\n",
+        "LEFT JOIN ft03_final.gold.dim_pais p USING (pais_ne_id)\n",
+        "LEFT JOIN (SELECT evento_id, min_by(latitude, data) AS latitude, min_by(longitude, data) AS longitude\n",
+        "   FROM ft03_final.gold.fato_evento_observacao GROUP BY evento_id) o USING (evento_id)\n",
+        "WHERE e.aberto ORDER BY e.duracao_dias DESC"
+      ]
+    },
+    {
+      "name": "ds_observacoes",
+      "displayName": "Observações",
+      "queryLines": [
+        "SELECT o.geometria_id, CASE e.categoria_id WHEN 'wildfires' THEN 'Incêndios' WHEN 'severeStorms' THEN 'Tempestades' WHEN 'floods' THEN 'Enchentes' WHEN 'volcanoes' THEN 'Vulcões' WHEN 'seaLakeIce' THEN 'Gelo marinho e lacustre' ELSE e.categoria_id END AS categoria, o.data\n",
+        "FROM ft03_final.gold.fato_evento_observacao o JOIN ft03_final.gold.fato_evento e USING (evento_id)"
       ]
     },
     {
       "name": "ds_categoria_mes",
       "displayName": "Eventos por categoria e mês",
       "queryLines": [
-        "SELECT c.titulo AS categoria, to_date(concat(a.ano_mes, '-01')) AS mes, a.eventos_iniciados, a.eventos_fechados\n",
-        "FROM ft03_final.gold.agg_eventos_categoria_mes a JOIN ft03_final.gold.dim_categoria c USING (categoria_id)\n",
-        "WHERE a.ano_mes >= '2025-01'"
+        "SELECT CASE a.categoria_id WHEN 'wildfires' THEN 'Incêndios' WHEN 'severeStorms' THEN 'Tempestades' WHEN 'floods' THEN 'Enchentes' WHEN 'volcanoes' THEN 'Vulcões' WHEN 'seaLakeIce' THEN 'Gelo marinho e lacustre' ELSE a.categoria_id END AS categoria, to_date(concat(a.ano_mes, '-01')) AS mes, a.eventos_iniciados\n",
+        "FROM ft03_final.gold.agg_eventos_categoria_mes a WHERE a.ano_mes >= '2025-01'"
       ]
     },
     {
-      "name": "ds_categoria_total",
-      "displayName": "Eventos por categoria",
+      "name": "ds_mapa_12m",
+      "displayName": "Primeira observação, últimos 12 meses",
       "queryLines": [
-        "SELECT c.titulo AS categoria, count(*) AS eventos, count_if(e.aberto) AS abertos,\n",
-        "  round(avg(CASE WHEN e.aberto THEN e.duracao_dias END), 0) AS dias_abertos_medio,\n",
-        "  round(avg(CASE WHEN NOT e.aberto THEN e.duracao_dias END), 1) AS duracao_media_fechados\n",
-        "FROM ft03_final.gold.fato_evento e JOIN ft03_final.gold.dim_categoria c USING (categoria_id) GROUP BY ALL"
+        "SELECT e.evento_id, CASE e.categoria_id WHEN 'wildfires' THEN 'Incêndios' WHEN 'severeStorms' THEN 'Tempestades' WHEN 'floods' THEN 'Enchentes' WHEN 'volcanoes' THEN 'Vulcões' WHEN 'seaLakeIce' THEN 'Gelo marinho e lacustre' ELSE e.categoria_id END AS categoria, e.data_inicio, o.latitude, o.longitude\n",
+        "FROM ft03_final.gold.fato_evento e JOIN (SELECT evento_id, min_by(latitude, data) AS latitude, min_by(longitude, data) AS longitude\n",
+        "   FROM ft03_final.gold.fato_evento_observacao GROUP BY evento_id) o USING (evento_id)\n",
+        "WHERE e.data_inicio >= add_months(current_date(), -12)"
       ]
     },
     {
-      "name": "ds_mapa",
-      "displayName": "Primeira observação de cada evento",
+      "name": "ds_fontes",
+      "displayName": "Eventos por fonte",
       "queryLines": [
-        "SELECT e.evento_id, e.titulo AS evento, c.titulo AS categoria, e.aberto, o.data, o.latitude, o.longitude\n",
-        "FROM ft03_final.gold.fato_evento e\n",
-        "JOIN ft03_final.gold.dim_categoria c USING (categoria_id)\n",
-        "JOIN (SELECT evento_id, min_by(latitude, data) AS latitude, min_by(longitude, data) AS longitude, min(data) AS data\n",
-        "      FROM ft03_final.gold.fato_evento_observacao GROUP BY evento_id) o USING (evento_id)"
+        "SELECT f.titulo AS fonte, CASE e.categoria_id WHEN 'wildfires' THEN 'Incêndios' WHEN 'severeStorms' THEN 'Tempestades' WHEN 'floods' THEN 'Enchentes' WHEN 'volcanoes' THEN 'Vulcões' WHEN 'seaLakeIce' THEN 'Gelo marinho e lacustre' ELSE e.categoria_id END AS categoria, e.data_inicio, e.evento_id\n",
+        "FROM ft03_final.gold.ponte_evento_fonte pf JOIN ft03_final.gold.dim_fonte f USING (fonte_id) JOIN ft03_final.gold.fato_evento e USING (evento_id)"
       ]
     },
     {
-      "name": "ds_abertos_lista",
-      "displayName": "Eventos abertos",
+      "name": "ds_pais_mapa",
+      "displayName": "Países por milhão (mapa)",
       "queryLines": [
-        "SELECT e.titulo AS evento, c.titulo AS categoria, coalesce(p.nome_pt, 'Sem país atribuído') AS pais,\n",
-        "  date_format(e.data_inicio, 'dd/MM/yyyy') AS data_inicio, date_format(e.data_ultima_observacao, 'dd/MM/yyyy') AS data_ultima_observacao, e.duracao_dias AS dias_aberto, e.qtd_geometrias AS observacoes\n",
-        "FROM ft03_final.gold.fato_evento e\n",
-        "JOIN ft03_final.gold.dim_categoria c USING (categoria_id)\n",
-        "LEFT JOIN ft03_final.gold.dim_pais p USING (pais_ne_id)\n",
-        "WHERE e.aberto ORDER BY e.duracao_dias DESC"
+        "SELECT d.nome AS pais_en, a.nome_pt AS pais, sum(a.eventos) AS eventos, max(a.populacao) AS populacao,\n",
+        "  round(sum(a.eventos) / (max(a.populacao) / 1e6), 2) AS eventos_por_milhao_hab\n",
+        "FROM ft03_final.gold.agg_eventos_pais_ano a JOIN ft03_final.gold.dim_pais d USING (pais_ne_id)\n",
+        "WHERE a.ano >= 2025 AND a.populacao IS NOT NULL GROUP BY ALL"
       ]
     },
     {
       "name": "ds_pais",
-      "displayName": "Países por milhão de habitantes",
+      "displayName": "Os 15 países com maior exposição relativa",
       "queryLines": [
         "SELECT nome_pt AS pais, coalesce(faixa_renda, 'Sem par no World Bank') AS faixa_renda, sum(eventos) AS eventos,\n",
-        "  max(populacao) AS populacao, round(sum(eventos) / (max(populacao) / 1e6), 3) AS eventos_por_milhao_hab\n",
-        "FROM ft03_final.gold.agg_eventos_pais_ano\n",
-        "WHERE ano >= 2025 AND populacao IS NOT NULL\n",
+        "  max(populacao) AS populacao, round(sum(eventos) / (max(populacao) / 1e6), 2) AS eventos_por_milhao_hab\n",
+        "FROM ft03_final.gold.agg_eventos_pais_ano WHERE ano >= 2025 AND populacao IS NOT NULL\n",
         "GROUP BY ALL ORDER BY eventos_por_milhao_hab DESC LIMIT 15"
-      ]
-    },
-    {
-      "name": "ds_pais_volume",
-      "displayName": "Países com mais eventos",
-      "queryLines": [
-        "SELECT nome_pt AS pais, sum(eventos) AS eventos\n",
-        "FROM ft03_final.gold.agg_eventos_pais_ano WHERE ano >= 2025\n",
-        "GROUP BY ALL ORDER BY eventos DESC LIMIT 15"
       ]
     },
     {
       "name": "ds_renda",
       "displayName": "Eventos por faixa de renda",
       "queryLines": [
-        "SELECT coalesce(faixa_renda, 'Sem par no World Bank') AS faixa_renda, sum(eventos) AS eventos, count(DISTINCT pais_ne_id) AS paises\n",
+        "SELECT coalesce(faixa_renda, 'Sem par no World Bank') AS faixa_renda, sum(eventos) AS eventos\n",
         "FROM ft03_final.gold.agg_eventos_pais_ano WHERE ano >= 2025 GROUP BY ALL"
       ]
     },
@@ -99,53 +98,58 @@
       "name": "ds_clima",
       "displayName": "Clima no evento contra 30 dias antes",
       "queryLines": [
-        "SELECT c.titulo AS categoria, count(*) AS eventos_com_clima,\n",
+        "SELECT CASE a.categoria_id WHEN 'wildfires' THEN 'Incêndios' WHEN 'severeStorms' THEN 'Tempestades' WHEN 'floods' THEN 'Enchentes' WHEN 'volcanoes' THEN 'Vulcões' WHEN 'seaLakeIce' THEN 'Gelo marinho e lacustre' ELSE a.categoria_id END AS categoria, count(*) AS n,\n",
+        "  concat(CASE a.categoria_id WHEN 'wildfires' THEN 'Incêndios' WHEN 'severeStorms' THEN 'Tempestades' WHEN 'floods' THEN 'Enchentes' WHEN 'volcanoes' THEN 'Vulcões' WHEN 'seaLakeIce' THEN 'Gelo marinho e lacustre' ELSE a.categoria_id END, ' (n=', count(*), ')') AS rotulo,\n",
         "  round(avg(temp_max_evento_c - temp_max_antes_c), 2) AS dif_temp_max_c,\n",
         "  round(avg(chuva_evento_mm_dia - chuva_antes_mm_dia), 2) AS dif_chuva_mm_dia,\n",
         "  round(avg(vento_evento_m_s - vento_antes_m_s), 2) AS dif_vento_m_s\n",
-        "FROM ft03_final.gold.agg_anomalia_clima_evento a JOIN ft03_final.gold.dim_categoria c USING (categoria_id)\n",
-        "GROUP BY ALL"
+        "FROM ft03_final.gold.agg_anomalia_clima_evento a GROUP BY 1"
       ]
     },
     {
       "name": "ds_tempestades",
-      "displayName": "Tempestades de maior magnitude",
+      "displayName": "Tempestades de maior magnitude (kts)",
       "queryLines": [
-        "SELECT e.titulo AS tempestade, o.magnitude_unidade, max(o.magnitude_valor) AS magnitude_max,\n",
-        "  min(o.data) AS primeiro_dia, max(o.data) AS ultimo_dia, count(*) AS observacoes\n",
+        "SELECT e.titulo AS tempestade, 'Tempestades' AS categoria, max(o.magnitude_valor) AS magnitude_max, min(e.data_inicio) AS data_inicio\n",
         "FROM ft03_final.gold.fato_evento_observacao o JOIN ft03_final.gold.fato_evento e USING (evento_id)\n",
-        "WHERE e.categoria_id = 'severeStorms' AND o.magnitude_valor IS NOT NULL\n",
-        "GROUP BY ALL ORDER BY magnitude_max DESC LIMIT 10"
+        "WHERE e.categoria_id = 'severeStorms' AND o.magnitude_unidade = 'kts' AND o.magnitude_valor IS NOT NULL\n",
+        "GROUP BY e.titulo ORDER BY magnitude_max DESC LIMIT 10"
       ]
     },
     {
       "name": "ds_longos",
       "displayName": "Eventos fechados mais longos",
       "queryLines": [
-        "SELECT e.titulo AS evento, c.titulo AS categoria, date_format(e.data_inicio, 'dd/MM/yyyy') AS data_inicio,\n",
-        "  date_format(e.data_fechamento, 'dd/MM/yyyy') AS data_fechamento, e.duracao_dias\n",
-        "FROM ft03_final.gold.fato_evento e JOIN ft03_final.gold.dim_categoria c USING (categoria_id)\n",
-        "WHERE NOT e.aberto ORDER BY e.duracao_dias DESC LIMIT 10"
+        "SELECT e.titulo AS evento, CASE e.categoria_id WHEN 'wildfires' THEN 'Incêndios' WHEN 'severeStorms' THEN 'Tempestades' WHEN 'floods' THEN 'Enchentes' WHEN 'volcanoes' THEN 'Vulcões' WHEN 'seaLakeIce' THEN 'Gelo marinho e lacustre' ELSE e.categoria_id END AS categoria, e.data_inicio, date_format(e.data_inicio, 'dd/MM/yyyy') AS inicio,\n",
+        "  date_format(e.data_fechamento, 'dd/MM/yyyy') AS fechamento, e.duracao_dias\n",
+        "FROM ft03_final.gold.fato_evento e WHERE NOT e.aberto ORDER BY e.duracao_dias DESC LIMIT 10"
       ]
     },
     {
       "name": "ds_qualidade",
       "displayName": "Última validação",
       "queryLines": [
-        "SELECT regra, descricao, violacoes, CASE WHEN critica THEN 'sim' ELSE 'não' END AS critica, status, executado_em\n",
-        "FROM ft03_final.controle.validacoes\n",
-        "WHERE executado_em = (SELECT max(executado_em) FROM ft03_final.controle.validacoes)\n",
-        "ORDER BY regra"
+        "SELECT regra, descricao, CASE WHEN status = 'ok' THEN 'ok' ELSE 'aviso' END AS status,\n",
+        "  CASE WHEN critica THEN 'sim' ELSE 'não' END AS critica, violacoes,\n",
+        "  CASE WHEN status = 'ok' THEN 1 ELSE 0 END AS ordem\n",
+        "FROM ft03_final.controle.validacoes WHERE executado_em = (SELECT max(executado_em) FROM ft03_final.controle.validacoes) ORDER BY ordem, regra"
       ]
     },
     {
       "name": "ds_kpi_qualidade",
       "displayName": "KPIs da qualidade",
       "queryLines": [
-        "SELECT count_if(status = 'ok') AS regras_ok, count_if(status = 'aviso') AS avisos,\n",
-        "  count_if(critica AND status <> 'ok') AS falhas_criticas, max(executado_em) AS executado_em\n",
-        "FROM ft03_final.controle.validacoes\n",
-        "WHERE executado_em = (SELECT max(executado_em) FROM ft03_final.controle.validacoes)"
+        "SELECT count_if(status = 'ok') AS regras_ok, count(*) AS regras_total, count_if(status <> 'ok' AND NOT critica) AS avisos,\n",
+        "  count_if(critica AND status <> 'ok') AS falhas_criticas,\n",
+        "  (SELECT count(DISTINCT lat_ponto, lon_ponto) FROM ft03_final.gold.fato_clima_ponto_dia) AS pontos_clima\n",
+        "FROM ft03_final.controle.validacoes WHERE executado_em = (SELECT max(executado_em) FROM ft03_final.controle.validacoes)"
+      ]
+    },
+    {
+      "name": "ds_ultima_carga",
+      "displayName": "Última carga",
+      "queryLines": [
+        "SELECT date_format(max(registrado_em), 'dd/MM/yyyy HH:mm') AS ultima_carga FROM ft03_final.controle.execucoes"
       ]
     }
   ],
@@ -158,34 +162,34 @@
       "layout": [
         {
           "widget": {
-            "name": "p1_titulo",
+            "name": "p1_cabecalho",
             "multilineTextboxSpec": {
               "lines": [
-                "# Radar de eventos naturais\n",
+                "## Onde e quando a natureza mais agiu?\n",
                 "\n",
-                "Incêndios, tempestades, enchentes, vulcões e gelo marinho registrados pela **NASA EONET** (eventos ativos de janeiro de 2025 em diante), com o clima do local (**NASA POWER**) e a população de cada país (**World Bank**). O filtro de categoria vale para os gráficos; os indicadores do topo mostram o total. Use o botão **Ask Genie** para perguntar em português."
+                "Fontes: NASA EONET, NASA POWER e World Bank · Gold `ft03_final` · período e categoria conforme os filtros globais"
               ]
             }
           },
           "position": {
             "x": 0,
             "y": 0,
-            "width": 12,
+            "width": 9,
             "height": 2
           }
         },
         {
           "widget": {
-            "name": "p1_kpi_eventos",
+            "name": "p1_ultima_carga",
             "queries": [
               {
                 "name": "main_query",
                 "query": {
-                  "datasetName": "ds_kpi_panorama",
+                  "datasetName": "ds_ultima_carga",
                   "fields": [
                     {
-                      "name": "eventos",
-                      "expression": "`eventos`"
+                      "name": "ultima_carga",
+                      "expression": "`ultima_carga`"
                     }
                   ],
                   "disaggregated": true
@@ -197,7 +201,51 @@
               "widgetType": "counter",
               "encodings": {
                 "value": {
-                  "fieldName": "eventos",
+                  "fieldName": "ultima_carga",
+                  "displayName": "Última carga (UTC)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Última carga (UTC)"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 0,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "p1_eventos",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_eventos",
+                  "fields": [
+                    {
+                      "name": "count(evento_id)",
+                      "expression": "COUNT(`evento_id`)"
+                    },
+                    {
+                      "name": "monthly(data_inicio)",
+                      "expression": "DATE_TRUNC(\"MONTH\", `data_inicio`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "count(evento_id)",
                   "displayName": "Eventos registrados",
                   "format": {
                     "type": "number-plain",
@@ -207,36 +255,41 @@
                       "places": 0
                     }
                   }
+                },
+                "period": {
+                  "fieldName": "monthly(data_inicio)"
                 }
               },
               "frame": {
                 "showTitle": true,
-                "title": "Eventos registrados"
+                "title": "Eventos registrados",
+                "showDescription": true,
+                "description": "Eventos no período do filtro, um por linha. A linha mostra o ritmo mensal."
               }
             }
           },
           "position": {
             "x": 0,
             "y": 2,
-            "width": 2,
-            "height": 3
+            "width": 6,
+            "height": 5
           }
         },
         {
           "widget": {
-            "name": "p1_kpi_abertos",
+            "name": "p1_abertos",
             "queries": [
               {
                 "name": "main_query",
                 "query": {
-                  "datasetName": "ds_kpi_panorama",
+                  "datasetName": "ds_eventos",
                   "fields": [
                     {
-                      "name": "abertos",
-                      "expression": "`abertos`"
+                      "name": "sum(aberto)",
+                      "expression": "SUM(`aberto`)"
                     }
                   ],
-                  "disaggregated": true
+                  "disaggregated": false
                 }
               }
             ],
@@ -245,7 +298,7 @@
               "widgetType": "counter",
               "encodings": {
                 "value": {
-                  "fieldName": "abertos",
+                  "fieldName": "sum(aberto)",
                   "displayName": "Abertos agora",
                   "format": {
                     "type": "number-plain",
@@ -259,32 +312,34 @@
               },
               "frame": {
                 "showTitle": true,
-                "title": "Abertos agora"
+                "title": "Abertos agora",
+                "showDescription": true,
+                "description": "Ainda não fechados pelo EONET."
               }
             }
           },
           "position": {
-            "x": 2,
+            "x": 6,
             "y": 2,
             "width": 2,
-            "height": 3
+            "height": 5
           }
         },
         {
           "widget": {
-            "name": "p1_kpi_paises",
+            "name": "p1_paises",
             "queries": [
               {
                 "name": "main_query",
                 "query": {
-                  "datasetName": "ds_kpi_panorama",
+                  "datasetName": "ds_eventos",
                   "fields": [
                     {
-                      "name": "paises",
-                      "expression": "`paises`"
+                      "name": "countdistinct(pais_ne_id)",
+                      "expression": "COUNT(DISTINCT `pais_ne_id`)"
                     }
                   ],
-                  "disaggregated": true
+                  "disaggregated": false
                 }
               }
             ],
@@ -293,7 +348,7 @@
               "widgetType": "counter",
               "encodings": {
                 "value": {
-                  "fieldName": "paises",
+                  "fieldName": "countdistinct(pais_ne_id)",
                   "displayName": "Países atingidos",
                   "format": {
                     "type": "number-plain",
@@ -307,32 +362,34 @@
               },
               "frame": {
                 "showTitle": true,
-                "title": "Países atingidos"
+                "title": "Países atingidos",
+                "showDescription": true,
+                "description": "País da primeira observação."
               }
             }
           },
           "position": {
-            "x": 4,
+            "x": 8,
             "y": 2,
             "width": 2,
-            "height": 3
+            "height": 5
           }
         },
         {
           "widget": {
-            "name": "p1_kpi_observacoes",
+            "name": "p1_obs",
             "queries": [
               {
                 "name": "main_query",
                 "query": {
-                  "datasetName": "ds_kpi_panorama",
+                  "datasetName": "ds_observacoes",
                   "fields": [
                     {
-                      "name": "observacoes",
-                      "expression": "`observacoes`"
+                      "name": "count(geometria_id)",
+                      "expression": "COUNT(`geometria_id`)"
                     }
                   ],
-                  "disaggregated": true
+                  "disaggregated": false
                 }
               }
             ],
@@ -341,7 +398,7 @@
               "widgetType": "counter",
               "encodings": {
                 "value": {
-                  "fieldName": "observacoes",
+                  "fieldName": "count(geometria_id)",
                   "displayName": "Observações",
                   "format": {
                     "type": "number-plain",
@@ -355,103 +412,9 @@
               },
               "frame": {
                 "showTitle": true,
-                "title": "Observações"
-              }
-            }
-          },
-          "position": {
-            "x": 6,
-            "y": 2,
-            "width": 2,
-            "height": 3
-          }
-        },
-        {
-          "widget": {
-            "name": "p1_kpi_pontos_clima",
-            "queries": [
-              {
-                "name": "main_query",
-                "query": {
-                  "datasetName": "ds_kpi_panorama",
-                  "fields": [
-                    {
-                      "name": "pontos_clima",
-                      "expression": "`pontos_clima`"
-                    }
-                  ],
-                  "disaggregated": true
-                }
-              }
-            ],
-            "spec": {
-              "version": 2,
-              "widgetType": "counter",
-              "encodings": {
-                "value": {
-                  "fieldName": "pontos_clima",
-                  "displayName": "Pontos com clima diário",
-                  "format": {
-                    "type": "number-plain",
-                    "abbreviation": "none",
-                    "decimalPlaces": {
-                      "type": "max",
-                      "places": 0
-                    }
-                  }
-                }
-              },
-              "frame": {
-                "showTitle": true,
-                "title": "Pontos com clima diário"
-              }
-            }
-          },
-          "position": {
-            "x": 8,
-            "y": 2,
-            "width": 2,
-            "height": 3
-          }
-        },
-        {
-          "widget": {
-            "name": "p1_kpi_falhas_criticas",
-            "queries": [
-              {
-                "name": "main_query",
-                "query": {
-                  "datasetName": "ds_kpi_panorama",
-                  "fields": [
-                    {
-                      "name": "falhas_criticas",
-                      "expression": "`falhas_criticas`"
-                    }
-                  ],
-                  "disaggregated": true
-                }
-              }
-            ],
-            "spec": {
-              "version": 2,
-              "widgetType": "counter",
-              "encodings": {
-                "value": {
-                  "fieldName": "falhas_criticas",
-                  "displayName": "Falhas críticas de qualidade",
-                  "format": {
-                    "type": "number-plain",
-                    "abbreviation": "none",
-                    "decimalPlaces": {
-                      "type": "max",
-                      "places": 0
-                    }
-                  }
-                }
-              },
-              "frame": {
-                "showTitle": true,
-                "title": "Falhas críticas de qualidade"
+                "title": "Observações",
+                "showDescription": true,
+                "description": "Geometrias dos eventos."
               }
             }
           },
@@ -459,12 +422,12 @@
             "x": 10,
             "y": 2,
             "width": 2,
-            "height": 3
+            "height": 5
           }
         },
         {
           "widget": {
-            "name": "p1_ritmo",
+            "name": "p1_area",
             "queries": [
               {
                 "name": "main_query",
@@ -516,24 +479,24 @@
                     "type": "categorical",
                     "mappings": [
                       {
-                        "value": "Floods",
-                        "color": "#338CED"
+                        "value": "Incêndios",
+                        "color": "#E69F00"
                       },
                       {
-                        "value": "Sea and Lake Ice",
-                        "color": "#00A888"
+                        "value": "Tempestades",
+                        "color": "#CC79A7"
                       },
                       {
-                        "value": "Severe Storms",
-                        "color": "#D28E05"
+                        "value": "Enchentes",
+                        "color": "#56B4E9"
                       },
                       {
-                        "value": "Volcanoes",
-                        "color": "#9887EF"
+                        "value": "Vulcões",
+                        "color": "#F0E442"
                       },
                       {
-                        "value": "Wildfires",
-                        "color": "#E76624"
+                        "value": "Gelo marinho e lacustre",
+                        "color": "#C9D6DD"
                       }
                     ]
                   }
@@ -543,33 +506,33 @@
                 "showTitle": true,
                 "title": "Qual categoria puxa o volume, mês a mês?",
                 "showDescription": true,
-                "description": "Eventos iniciados por mês (primeira observação), por categoria."
+                "description": "Eventos iniciados por mês e categoria. O último mês é parcial."
               }
             }
           },
           "position": {
             "x": 0,
-            "y": 5,
+            "y": 7,
             "width": 8,
-            "height": 7
+            "height": 9
           }
         },
         {
           "widget": {
-            "name": "p1_mix",
+            "name": "p1_total",
             "queries": [
               {
                 "name": "main_query",
                 "query": {
-                  "datasetName": "ds_categoria_total",
+                  "datasetName": "ds_eventos",
                   "fields": [
                     {
                       "name": "categoria",
                       "expression": "`categoria`"
                     },
                     {
-                      "name": "sum(eventos)",
-                      "expression": "SUM(`eventos`)"
+                      "name": "count(evento_id)",
+                      "expression": "COUNT(`evento_id`)"
                     }
                   ],
                   "disaggregated": false
@@ -581,7 +544,7 @@
               "widgetType": "bar",
               "encodings": {
                 "x": {
-                  "fieldName": "sum(eventos)",
+                  "fieldName": "count(evento_id)",
                   "scale": {
                     "type": "quantitative"
                   },
@@ -610,24 +573,24 @@
                     "type": "categorical",
                     "mappings": [
                       {
-                        "value": "Floods",
-                        "color": "#338CED"
+                        "value": "Incêndios",
+                        "color": "#E69F00"
                       },
                       {
-                        "value": "Sea and Lake Ice",
-                        "color": "#00A888"
+                        "value": "Tempestades",
+                        "color": "#CC79A7"
                       },
                       {
-                        "value": "Severe Storms",
-                        "color": "#D28E05"
+                        "value": "Enchentes",
+                        "color": "#56B4E9"
                       },
                       {
-                        "value": "Volcanoes",
-                        "color": "#9887EF"
+                        "value": "Vulcões",
+                        "color": "#F0E442"
                       },
                       {
-                        "value": "Wildfires",
-                        "color": "#E76624"
+                        "value": "Gelo marinho e lacustre",
+                        "color": "#C9D6DD"
                       }
                     ]
                   }
@@ -637,15 +600,15 @@
                 "showTitle": true,
                 "title": "Total de eventos por categoria",
                 "showDescription": true,
-                "description": "Eventos ativos de janeiro de 2025 em diante, do maior para o menor."
+                "description": "Botão direito numa barra: Drill to Detalhe da categoria."
               }
             }
           },
           "position": {
             "x": 8,
-            "y": 5,
+            "y": 7,
             "width": 4,
-            "height": 7
+            "height": 9
           }
         },
         {
@@ -655,7 +618,7 @@
               {
                 "name": "main_query",
                 "query": {
-                  "datasetName": "ds_mapa",
+                  "datasetName": "ds_mapa_12m",
                   "fields": [
                     {
                       "name": "latitude",
@@ -693,24 +656,24 @@
                     "type": "categorical",
                     "mappings": [
                       {
-                        "value": "Floods",
-                        "color": "#338CED"
+                        "value": "Incêndios",
+                        "color": "#E69F00"
                       },
                       {
-                        "value": "Sea and Lake Ice",
-                        "color": "#00A888"
+                        "value": "Tempestades",
+                        "color": "#CC79A7"
                       },
                       {
-                        "value": "Severe Storms",
-                        "color": "#D28E05"
+                        "value": "Enchentes",
+                        "color": "#56B4E9"
                       },
                       {
-                        "value": "Volcanoes",
-                        "color": "#9887EF"
+                        "value": "Vulcões",
+                        "color": "#F0E442"
                       },
                       {
-                        "value": "Wildfires",
-                        "color": "#E76624"
+                        "value": "Gelo marinho e lacustre",
+                        "color": "#C9D6DD"
                       }
                     ]
                   }
@@ -720,37 +683,33 @@
                 "showTitle": true,
                 "title": "Onde cada evento começou",
                 "showDescription": true,
-                "description": "Um ponto por evento, na primeira observação. Cor = categoria."
+                "description": "Primeira observação de cada evento nos últimos 12 meses (limite de 15.000 pontos por gráfico). Cor = categoria."
               }
             }
           },
           "position": {
             "x": 0,
-            "y": 12,
-            "width": 12,
-            "height": 9
+            "y": 16,
+            "width": 8,
+            "height": 10
           }
         },
         {
           "widget": {
-            "name": "p1_calor",
+            "name": "p1_fontes",
             "queries": [
               {
                 "name": "main_query",
                 "query": {
-                  "datasetName": "ds_categoria_mes",
+                  "datasetName": "ds_fontes",
                   "fields": [
                     {
-                      "name": "monthly(mes)",
-                      "expression": "DATE_TRUNC(\"MONTH\", `mes`)"
+                      "name": "fonte",
+                      "expression": "`fonte`"
                     },
                     {
-                      "name": "categoria",
-                      "expression": "`categoria`"
-                    },
-                    {
-                      "name": "sum(eventos_iniciados)",
-                      "expression": "SUM(`eventos_iniciados`)"
+                      "name": "countdistinct(evento_id)",
+                      "expression": "COUNT(DISTINCT `evento_id`)"
                     }
                   ],
                   "disaggregated": false
@@ -759,56 +718,50 @@
             ],
             "spec": {
               "version": 3,
-              "widgetType": "heatmap",
+              "widgetType": "bar",
               "encodings": {
                 "x": {
-                  "fieldName": "monthly(mes)",
+                  "fieldName": "countdistinct(evento_id)",
                   "scale": {
-                    "type": "temporal"
+                    "type": "quantitative"
                   },
-                  "displayName": "Mês",
-                  "axis": {
-                    "hideTitle": true
-                  }
+                  "displayName": "Eventos"
                 },
                 "y": {
-                  "fieldName": "categoria",
+                  "fieldName": "fonte",
                   "scale": {
-                    "type": "categorical"
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
                   },
-                  "displayName": "Categoria",
+                  "displayName": "fonte",
                   "axis": {
                     "hideTitle": true
                   }
                 },
-                "color": {
-                  "fieldName": "sum(eventos_iniciados)",
-                  "displayName": "Eventos iniciados",
-                  "scale": {
-                    "type": "quantitative",
-                    "colorRamp": {
-                      "mode": "custom-sequential",
-                      "colors": {
-                        "start": "#16233D",
-                        "end": "#38BDF8"
-                      }
-                    }
-                  }
+                "label": {
+                  "show": true
                 }
               },
               "frame": {
                 "showTitle": true,
-                "title": "Ritmo mensal por categoria",
+                "title": "Quem informa os eventos?",
                 "showDescription": true,
-                "description": "Quanto mais clara a célula, mais eventos começaram naquele mês."
+                "description": "Eventos por fonte do NASA EONET. Um evento pode ter mais de uma fonte."
+              },
+              "mark": {
+                "colors": [
+                  "#4CC3FF"
+                ]
               }
             }
           },
           "position": {
-            "x": 0,
-            "y": 21,
-            "width": 12,
-            "height": 5
+            "x": 8,
+            "y": 16,
+            "width": 4,
+            "height": 10
           }
         }
       ]
@@ -821,34 +774,34 @@
       "layout": [
         {
           "widget": {
-            "name": "p2_titulo",
+            "name": "p2_cabecalho",
             "multilineTextboxSpec": {
               "lines": [
-                "## O que está acontecendo agora\n",
+                "## O que está aberto agora e há quanto tempo?\n",
                 "\n",
-                "Eventos que o EONET ainda não fechou. Dias aberto = hoje menos o início. Compare quantos estão abertos com há quanto tempo estão abertos: volume alto e duração alta contam histórias diferentes."
+                "Fontes: NASA EONET, NASA POWER e World Bank · Gold `ft03_final` · clique numa barra ou num ponto para filtrar a página"
               ]
             }
           },
           "position": {
             "x": 0,
             "y": 0,
-            "width": 12,
+            "width": 9,
             "height": 2
           }
         },
         {
           "widget": {
-            "name": "p2_kpi_abertos",
+            "name": "p2_ultima_carga",
             "queries": [
               {
                 "name": "main_query",
                 "query": {
-                  "datasetName": "ds_kpi_agora",
+                  "datasetName": "ds_ultima_carga",
                   "fields": [
                     {
-                      "name": "abertos",
-                      "expression": "`abertos`"
+                      "name": "ultima_carga",
+                      "expression": "`ultima_carga`"
                     }
                   ],
                   "disaggregated": true
@@ -860,7 +813,47 @@
               "widgetType": "counter",
               "encodings": {
                 "value": {
-                  "fieldName": "abertos",
+                  "fieldName": "ultima_carga",
+                  "displayName": "Última carga (UTC)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Última carga (UTC)"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 0,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "p2_abertos",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_abertos",
+                  "fields": [
+                    {
+                      "name": "count(evento_id)",
+                      "expression": "COUNT(`evento_id`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "count(evento_id)",
                   "displayName": "Eventos abertos",
                   "format": {
                     "type": "number-plain",
@@ -882,24 +875,24 @@
             "x": 0,
             "y": 2,
             "width": 3,
-            "height": 3
+            "height": 4
           }
         },
         {
           "widget": {
-            "name": "p2_kpi_ativos_30_dias",
+            "name": "p2_30d",
             "queries": [
               {
                 "name": "main_query",
                 "query": {
-                  "datasetName": "ds_kpi_agora",
+                  "datasetName": "ds_abertos",
                   "fields": [
                     {
-                      "name": "ativos_30_dias",
-                      "expression": "`ativos_30_dias`"
+                      "name": "sum(obs_30_dias)",
+                      "expression": "SUM(`obs_30_dias`)"
                     }
                   ],
-                  "disaggregated": true
+                  "disaggregated": false
                 }
               }
             ],
@@ -908,7 +901,7 @@
               "widgetType": "counter",
               "encodings": {
                 "value": {
-                  "fieldName": "ativos_30_dias",
+                  "fieldName": "sum(obs_30_dias)",
                   "displayName": "Com observação nos últimos 30 dias",
                   "format": {
                     "type": "number-plain",
@@ -930,24 +923,24 @@
             "x": 3,
             "y": 2,
             "width": 3,
-            "height": 3
+            "height": 4
           }
         },
         {
           "widget": {
-            "name": "p2_kpi_abertos_mais_de_um_ano",
+            "name": "p2_1ano",
             "queries": [
               {
                 "name": "main_query",
                 "query": {
-                  "datasetName": "ds_kpi_agora",
+                  "datasetName": "ds_abertos",
                   "fields": [
                     {
-                      "name": "abertos_mais_de_um_ano",
-                      "expression": "`abertos_mais_de_um_ano`"
+                      "name": "sum(mais_de_um_ano)",
+                      "expression": "SUM(`mais_de_um_ano`)"
                     }
                   ],
-                  "disaggregated": true
+                  "disaggregated": false
                 }
               }
             ],
@@ -956,7 +949,7 @@
               "widgetType": "counter",
               "encodings": {
                 "value": {
-                  "fieldName": "abertos_mais_de_um_ano",
+                  "fieldName": "sum(mais_de_um_ano)",
                   "displayName": "Abertos há mais de 1 ano",
                   "format": {
                     "type": "number-plain",
@@ -978,24 +971,24 @@
             "x": 6,
             "y": 2,
             "width": 3,
-            "height": 3
+            "height": 4
           }
         },
         {
           "widget": {
-            "name": "p2_kpi_mais_antigo_dias",
+            "name": "p2_max",
             "queries": [
               {
                 "name": "main_query",
                 "query": {
-                  "datasetName": "ds_kpi_agora",
+                  "datasetName": "ds_abertos",
                   "fields": [
                     {
-                      "name": "mais_antigo_dias",
-                      "expression": "`mais_antigo_dias`"
+                      "name": "max(dias_aberto)",
+                      "expression": "MAX(`dias_aberto`)"
                     }
                   ],
-                  "disaggregated": true
+                  "disaggregated": false
                 }
               }
             ],
@@ -1004,7 +997,7 @@
               "widgetType": "counter",
               "encodings": {
                 "value": {
-                  "fieldName": "mais_antigo_dias",
+                  "fieldName": "max(dias_aberto)",
                   "displayName": "Aberto há mais tempo",
                   "format": {
                     "type": "number-plain",
@@ -1027,25 +1020,25 @@
             "x": 9,
             "y": 2,
             "width": 3,
-            "height": 3
+            "height": 4
           }
         },
         {
           "widget": {
-            "name": "p2_abertos",
+            "name": "p2_cat",
             "queries": [
               {
                 "name": "main_query",
                 "query": {
-                  "datasetName": "ds_categoria_total",
+                  "datasetName": "ds_abertos",
                   "fields": [
                     {
                       "name": "categoria",
                       "expression": "`categoria`"
                     },
                     {
-                      "name": "sum(abertos)",
-                      "expression": "SUM(`abertos`)"
+                      "name": "count(evento_id)",
+                      "expression": "COUNT(`evento_id`)"
                     }
                   ],
                   "disaggregated": false
@@ -1057,7 +1050,7 @@
               "widgetType": "bar",
               "encodings": {
                 "x": {
-                  "fieldName": "sum(abertos)",
+                  "fieldName": "count(evento_id)",
                   "scale": {
                     "type": "quantitative"
                   },
@@ -1066,7 +1059,10 @@
                 "y": {
                   "fieldName": "categoria",
                   "scale": {
-                    "type": "categorical"
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
                   },
                   "displayName": "categoria",
                   "axis": {
@@ -1083,24 +1079,24 @@
                     "type": "categorical",
                     "mappings": [
                       {
-                        "value": "Floods",
-                        "color": "#338CED"
+                        "value": "Incêndios",
+                        "color": "#E69F00"
                       },
                       {
-                        "value": "Sea and Lake Ice",
-                        "color": "#00A888"
+                        "value": "Tempestades",
+                        "color": "#CC79A7"
                       },
                       {
-                        "value": "Severe Storms",
-                        "color": "#D28E05"
+                        "value": "Enchentes",
+                        "color": "#56B4E9"
                       },
                       {
-                        "value": "Volcanoes",
-                        "color": "#9887EF"
+                        "value": "Vulcões",
+                        "color": "#F0E442"
                       },
                       {
-                        "value": "Wildfires",
-                        "color": "#E76624"
+                        "value": "Gelo marinho e lacustre",
+                        "color": "#C9D6DD"
                       }
                     ]
                   }
@@ -1108,104 +1104,17 @@
               },
               "frame": {
                 "showTitle": true,
-                "title": "Abertos por categoria"
+                "title": "Quase todos os abertos são incêndios",
+                "showDescription": true,
+                "description": "Eventos abertos por categoria. Clique para filtrar a página."
               }
             }
           },
           "position": {
             "x": 0,
-            "y": 5,
-            "width": 6,
-            "height": 6
-          }
-        },
-        {
-          "widget": {
-            "name": "p2_dias",
-            "queries": [
-              {
-                "name": "main_query",
-                "query": {
-                  "datasetName": "ds_categoria_total",
-                  "fields": [
-                    {
-                      "name": "categoria",
-                      "expression": "`categoria`"
-                    },
-                    {
-                      "name": "sum(dias_abertos_medio)",
-                      "expression": "SUM(`dias_abertos_medio`)"
-                    }
-                  ],
-                  "disaggregated": false
-                }
-              }
-            ],
-            "spec": {
-              "version": 3,
-              "widgetType": "bar",
-              "encodings": {
-                "x": {
-                  "fieldName": "sum(dias_abertos_medio)",
-                  "scale": {
-                    "type": "quantitative"
-                  },
-                  "displayName": "Dias (média)"
-                },
-                "y": {
-                  "fieldName": "categoria",
-                  "scale": {
-                    "type": "categorical"
-                  },
-                  "displayName": "categoria",
-                  "axis": {
-                    "hideTitle": true
-                  }
-                },
-                "label": {
-                  "show": true
-                },
-                "color": {
-                  "fieldName": "categoria",
-                  "displayName": "Categoria",
-                  "scale": {
-                    "type": "categorical",
-                    "mappings": [
-                      {
-                        "value": "Floods",
-                        "color": "#338CED"
-                      },
-                      {
-                        "value": "Sea and Lake Ice",
-                        "color": "#00A888"
-                      },
-                      {
-                        "value": "Severe Storms",
-                        "color": "#D28E05"
-                      },
-                      {
-                        "value": "Volcanoes",
-                        "color": "#9887EF"
-                      },
-                      {
-                        "value": "Wildfires",
-                        "color": "#E76624"
-                      }
-                    ]
-                  }
-                }
-              },
-              "frame": {
-                "showTitle": true,
-                "title": "Há quantos dias, em média, estão abertos"
-              }
-            }
-          },
-          "position": {
-            "x": 6,
-            "y": 5,
-            "width": 6,
-            "height": 6
+            "y": 6,
+            "width": 4,
+            "height": 10
           }
         },
         {
@@ -1215,7 +1124,7 @@
               {
                 "name": "main_query",
                 "query": {
-                  "datasetName": "ds_mapa",
+                  "datasetName": "ds_abertos",
                   "fields": [
                     {
                       "name": "latitude",
@@ -1253,24 +1162,24 @@
                     "type": "categorical",
                     "mappings": [
                       {
-                        "value": "Floods",
-                        "color": "#338CED"
+                        "value": "Incêndios",
+                        "color": "#E69F00"
                       },
                       {
-                        "value": "Sea and Lake Ice",
-                        "color": "#00A888"
+                        "value": "Tempestades",
+                        "color": "#CC79A7"
                       },
                       {
-                        "value": "Severe Storms",
-                        "color": "#D28E05"
+                        "value": "Enchentes",
+                        "color": "#56B4E9"
                       },
                       {
-                        "value": "Volcanoes",
-                        "color": "#9887EF"
+                        "value": "Vulcões",
+                        "color": "#F0E442"
                       },
                       {
-                        "value": "Wildfires",
-                        "color": "#E76624"
+                        "value": "Gelo marinho e lacustre",
+                        "color": "#C9D6DD"
                       }
                     ]
                   }
@@ -1278,17 +1187,17 @@
               },
               "frame": {
                 "showTitle": true,
-                "title": "Onde estão os eventos",
+                "title": "Onde estão os eventos abertos",
                 "showDescription": true,
-                "description": "Use o filtro de categoria para ver um tipo de evento por vez."
+                "description": "Clique num ponto para filtrar a página."
               }
             }
           },
           "position": {
-            "x": 0,
-            "y": 11,
-            "width": 12,
-            "height": 8
+            "x": 4,
+            "y": 6,
+            "width": 8,
+            "height": 10
           }
         },
         {
@@ -1298,7 +1207,7 @@
               {
                 "name": "main_query",
                 "query": {
-                  "datasetName": "ds_abertos_lista",
+                  "datasetName": "ds_abertos",
                   "fields": [
                     {
                       "name": "evento",
@@ -1313,12 +1222,12 @@
                       "expression": "`pais`"
                     },
                     {
-                      "name": "data_inicio",
-                      "expression": "`data_inicio`"
+                      "name": "inicio",
+                      "expression": "`inicio`"
                     },
                     {
-                      "name": "data_ultima_observacao",
-                      "expression": "`data_ultima_observacao`"
+                      "name": "ultima_observacao",
+                      "expression": "`ultima_observacao`"
                     },
                     {
                       "name": "dias_aberto",
@@ -1351,11 +1260,11 @@
                     "displayName": "País"
                   },
                   {
-                    "fieldName": "data_inicio",
+                    "fieldName": "inicio",
                     "displayName": "Início"
                   },
                   {
-                    "fieldName": "data_ultima_observacao",
+                    "fieldName": "ultima_observacao",
                     "displayName": "Última observação"
                   },
                   {
@@ -1370,15 +1279,15 @@
               },
               "frame": {
                 "showTitle": true,
-                "title": "Lista dos eventos abertos, do mais antigo para o mais recente"
+                "title": "Eventos abertos, do mais antigo para o mais recente"
               }
             }
           },
           "position": {
             "x": 0,
-            "y": 19,
+            "y": 16,
             "width": 12,
-            "height": 9
+            "height": 14
           }
         }
       ]
@@ -1391,25 +1300,127 @@
       "layout": [
         {
           "widget": {
-            "name": "p3_titulo",
+            "name": "p3_cabecalho",
             "multilineTextboxSpec": {
               "lines": [
-                "## Onde o impacto por habitante é maior\n",
+                "## Onde o impacto por habitante é maior?\n",
                 "\n",
-                "Desde 2025. Volume absoluto favorece países grandes; eventos por milhão de habitantes mostra a exposição relativa. População do World Bank (último ano publicado até o ano do evento). Países sem par no World Bank ficam fora do cálculo por habitante."
+                "Fontes: NASA EONET, NASA POWER e World Bank · Gold `ft03_final` · eventos de 2025 em diante ÷ população do World Bank, por milhão; todas as categorias"
               ]
             }
           },
           "position": {
             "x": 0,
             "y": 0,
-            "width": 12,
+            "width": 9,
             "height": 2
           }
         },
         {
           "widget": {
-            "name": "p3_milhao",
+            "name": "p3_ultima_carga",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_ultima_carga",
+                  "fields": [
+                    {
+                      "name": "ultima_carga",
+                      "expression": "`ultima_carga`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "ultima_carga",
+                  "displayName": "Última carga (UTC)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Última carga (UTC)"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 0,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "p3_mapa",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_pais_mapa",
+                  "fields": [
+                    {
+                      "name": "pais_en",
+                      "expression": "`pais_en`"
+                    },
+                    {
+                      "name": "sum(eventos_por_milhao_hab)",
+                      "expression": "SUM(`eventos_por_milhao_hab`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "choropleth-map",
+              "encodings": {
+                "region": {
+                  "regionType": "mapbox-v4-admin",
+                  "admin0": {
+                    "fieldName": "pais_en",
+                    "type": "field",
+                    "geographicRole": "admin0-name"
+                  }
+                },
+                "color": {
+                  "fieldName": "sum(eventos_por_milhao_hab)",
+                  "displayName": "Eventos por milhão de hab.",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "extra": [
+                  {
+                    "fieldName": "pais_en"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Eventos por milhão de habitantes, por país",
+                "showDescription": true,
+                "description": "País sem cor = sem par no World Bank ou nome não reconhecido pelo mapa."
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 8,
+            "height": 11
+          }
+        },
+        {
+          "widget": {
+            "name": "p3_top",
             "queries": [
               {
                 "name": "main_query",
@@ -1459,88 +1470,20 @@
               },
               "frame": {
                 "showTitle": true,
-                "title": "Eventos por milhão de habitantes (15 maiores)"
+                "title": "Os 15 países com maior exposição relativa"
               },
               "mark": {
                 "colors": [
-                  "#38BDF8"
+                  "#4CC3FF"
                 ]
               }
             }
           },
           "position": {
-            "x": 0,
+            "x": 8,
             "y": 2,
-            "width": 6,
-            "height": 9
-          }
-        },
-        {
-          "widget": {
-            "name": "p3_volume",
-            "queries": [
-              {
-                "name": "main_query",
-                "query": {
-                  "datasetName": "ds_pais_volume",
-                  "fields": [
-                    {
-                      "name": "pais",
-                      "expression": "`pais`"
-                    },
-                    {
-                      "name": "sum(eventos)",
-                      "expression": "SUM(`eventos`)"
-                    }
-                  ],
-                  "disaggregated": false
-                }
-              }
-            ],
-            "spec": {
-              "version": 3,
-              "widgetType": "bar",
-              "encodings": {
-                "x": {
-                  "fieldName": "sum(eventos)",
-                  "scale": {
-                    "type": "quantitative"
-                  },
-                  "displayName": "Eventos"
-                },
-                "y": {
-                  "fieldName": "pais",
-                  "scale": {
-                    "type": "categorical",
-                    "sort": {
-                      "by": "x-reversed"
-                    }
-                  },
-                  "displayName": "pais",
-                  "axis": {
-                    "hideTitle": true
-                  }
-                },
-                "label": {
-                  "show": true
-                }
-              },
-              "frame": {
-                "showTitle": true,
-                "title": "Países com mais eventos (15 maiores)"
-              },
-              "mark": {
-                "colors": [
-                  "#38BDF8"
-                ]
-              }
-            }
-          },
-          "position": {
-            "x": 6,
-            "y": 2,
-            "width": 6,
-            "height": 9
+            "width": 4,
+            "height": 11
           }
         },
         {
@@ -1595,19 +1538,21 @@
               },
               "frame": {
                 "showTitle": true,
-                "title": "Eventos por faixa de renda do país"
+                "title": "Eventos por faixa de renda do país",
+                "showDescription": true,
+                "description": "Classificação do World Bank. Eventos sem país atribuído ficam fora."
               },
               "mark": {
                 "colors": [
-                  "#38BDF8"
+                  "#4CC3FF"
                 ]
               }
             }
           },
           "position": {
             "x": 0,
-            "y": 11,
-            "width": 6,
+            "y": 13,
+            "width": 12,
             "height": 6
           }
         },
@@ -1674,15 +1619,15 @@
               },
               "frame": {
                 "showTitle": true,
-                "title": "Detalhe dos 15 países com maior exposição relativa"
+                "title": "Detalhe dos 15 países"
               }
             }
           },
           "position": {
-            "x": 6,
-            "y": 11,
-            "width": 6,
-            "height": 6
+            "x": 0,
+            "y": 19,
+            "width": 12,
+            "height": 9
           }
         }
       ]
@@ -1695,25 +1640,65 @@
       "layout": [
         {
           "widget": {
-            "name": "p4_titulo",
+            "name": "p4_cabecalho",
             "multilineTextboxSpec": {
               "lines": [
-                "## O clima muda quando o evento acontece?\n",
+                "## O tempo muda quando o evento acontece?\n",
                 "\n",
-                "Para cada evento do recorte, a média nos dias do evento menos a média dos 30 dias anteriores, no mesmo ponto (NASA POWER). Valor positivo = mais alto durante o evento."
+                "Fontes: NASA EONET, NASA POWER e World Bank · Gold `ft03_final` · média nos dias do evento menos a média dos 30 dias antes, no mesmo ponto; comparação, não causa"
               ]
             }
           },
           "position": {
             "x": 0,
             "y": 0,
-            "width": 12,
+            "width": 9,
             "height": 2
           }
         },
         {
           "widget": {
-            "name": "p4_temp",
+            "name": "p4_ultima_carga",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_ultima_carga",
+                  "fields": [
+                    {
+                      "name": "ultima_carga",
+                      "expression": "`ultima_carga`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "ultima_carga",
+                  "displayName": "Última carga (UTC)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Última carga (UTC)"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 0,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "p4_dif_temp_max_c",
             "queries": [
               {
                 "name": "main_query",
@@ -1721,12 +1706,16 @@
                   "datasetName": "ds_clima",
                   "fields": [
                     {
-                      "name": "categoria",
-                      "expression": "`categoria`"
+                      "name": "rotulo",
+                      "expression": "`rotulo`"
                     },
                     {
                       "name": "sum(dif_temp_max_c)",
                       "expression": "SUM(`dif_temp_max_c`)"
+                    },
+                    {
+                      "name": "categoria",
+                      "expression": "`categoria`"
                     }
                   ],
                   "disaggregated": false
@@ -1745,11 +1734,11 @@
                   "displayName": "Diferença (°C)"
                 },
                 "y": {
-                  "fieldName": "categoria",
+                  "fieldName": "rotulo",
                   "scale": {
                     "type": "categorical"
                   },
-                  "displayName": "categoria",
+                  "displayName": "rotulo",
                   "axis": {
                     "hideTitle": true
                   }
@@ -1764,24 +1753,24 @@
                     "type": "categorical",
                     "mappings": [
                       {
-                        "value": "Floods",
-                        "color": "#338CED"
+                        "value": "Incêndios",
+                        "color": "#E69F00"
                       },
                       {
-                        "value": "Sea and Lake Ice",
-                        "color": "#00A888"
+                        "value": "Tempestades",
+                        "color": "#CC79A7"
                       },
                       {
-                        "value": "Severe Storms",
-                        "color": "#D28E05"
+                        "value": "Enchentes",
+                        "color": "#56B4E9"
                       },
                       {
-                        "value": "Volcanoes",
-                        "color": "#9887EF"
+                        "value": "Vulcões",
+                        "color": "#F0E442"
                       },
                       {
-                        "value": "Wildfires",
-                        "color": "#E76624"
+                        "value": "Gelo marinho e lacustre",
+                        "color": "#C9D6DD"
                       }
                     ]
                   }
@@ -1789,7 +1778,9 @@
               },
               "frame": {
                 "showTitle": true,
-                "title": "Temperatura máxima (°C)"
+                "title": "A temperatura máxima sobe ou desce?",
+                "showDescription": true,
+                "description": "n = eventos com clima (1 ponto por evento)."
               }
             }
           },
@@ -1797,12 +1788,12 @@
             "x": 0,
             "y": 2,
             "width": 4,
-            "height": 6
+            "height": 7
           }
         },
         {
           "widget": {
-            "name": "p4_chuva",
+            "name": "p4_dif_chuva_mm_dia",
             "queries": [
               {
                 "name": "main_query",
@@ -1810,12 +1801,16 @@
                   "datasetName": "ds_clima",
                   "fields": [
                     {
-                      "name": "categoria",
-                      "expression": "`categoria`"
+                      "name": "rotulo",
+                      "expression": "`rotulo`"
                     },
                     {
                       "name": "sum(dif_chuva_mm_dia)",
                       "expression": "SUM(`dif_chuva_mm_dia`)"
+                    },
+                    {
+                      "name": "categoria",
+                      "expression": "`categoria`"
                     }
                   ],
                   "disaggregated": false
@@ -1834,11 +1829,11 @@
                   "displayName": "Diferença (mm/dia)"
                 },
                 "y": {
-                  "fieldName": "categoria",
+                  "fieldName": "rotulo",
                   "scale": {
                     "type": "categorical"
                   },
-                  "displayName": "categoria",
+                  "displayName": "rotulo",
                   "axis": {
                     "hideTitle": true
                   }
@@ -1853,24 +1848,24 @@
                     "type": "categorical",
                     "mappings": [
                       {
-                        "value": "Floods",
-                        "color": "#338CED"
+                        "value": "Incêndios",
+                        "color": "#E69F00"
                       },
                       {
-                        "value": "Sea and Lake Ice",
-                        "color": "#00A888"
+                        "value": "Tempestades",
+                        "color": "#CC79A7"
                       },
                       {
-                        "value": "Severe Storms",
-                        "color": "#D28E05"
+                        "value": "Enchentes",
+                        "color": "#56B4E9"
                       },
                       {
-                        "value": "Volcanoes",
-                        "color": "#9887EF"
+                        "value": "Vulcões",
+                        "color": "#F0E442"
                       },
                       {
-                        "value": "Wildfires",
-                        "color": "#E76624"
+                        "value": "Gelo marinho e lacustre",
+                        "color": "#C9D6DD"
                       }
                     ]
                   }
@@ -1878,7 +1873,9 @@
               },
               "frame": {
                 "showTitle": true,
-                "title": "Chuva (mm/dia)"
+                "title": "Chove mais durante o evento?",
+                "showDescription": true,
+                "description": "n = eventos com clima (1 ponto por evento)."
               }
             }
           },
@@ -1886,12 +1883,12 @@
             "x": 4,
             "y": 2,
             "width": 4,
-            "height": 6
+            "height": 7
           }
         },
         {
           "widget": {
-            "name": "p4_vento",
+            "name": "p4_dif_vento_m_s",
             "queries": [
               {
                 "name": "main_query",
@@ -1899,12 +1896,16 @@
                   "datasetName": "ds_clima",
                   "fields": [
                     {
-                      "name": "categoria",
-                      "expression": "`categoria`"
+                      "name": "rotulo",
+                      "expression": "`rotulo`"
                     },
                     {
                       "name": "sum(dif_vento_m_s)",
                       "expression": "SUM(`dif_vento_m_s`)"
+                    },
+                    {
+                      "name": "categoria",
+                      "expression": "`categoria`"
                     }
                   ],
                   "disaggregated": false
@@ -1920,14 +1921,14 @@
                   "scale": {
                     "type": "quantitative"
                   },
-                  "displayName": "Diferença (m/s)"
+                  "displayName": "Diferença (m/s), vento a 10 m"
                 },
                 "y": {
-                  "fieldName": "categoria",
+                  "fieldName": "rotulo",
                   "scale": {
                     "type": "categorical"
                   },
-                  "displayName": "categoria",
+                  "displayName": "rotulo",
                   "axis": {
                     "hideTitle": true
                   }
@@ -1942,24 +1943,24 @@
                     "type": "categorical",
                     "mappings": [
                       {
-                        "value": "Floods",
-                        "color": "#338CED"
+                        "value": "Incêndios",
+                        "color": "#E69F00"
                       },
                       {
-                        "value": "Sea and Lake Ice",
-                        "color": "#00A888"
+                        "value": "Tempestades",
+                        "color": "#CC79A7"
                       },
                       {
-                        "value": "Severe Storms",
-                        "color": "#D28E05"
+                        "value": "Enchentes",
+                        "color": "#56B4E9"
                       },
                       {
-                        "value": "Volcanoes",
-                        "color": "#9887EF"
+                        "value": "Vulcões",
+                        "color": "#F0E442"
                       },
                       {
-                        "value": "Wildfires",
-                        "color": "#E76624"
+                        "value": "Gelo marinho e lacustre",
+                        "color": "#C9D6DD"
                       }
                     ]
                   }
@@ -1967,7 +1968,9 @@
               },
               "frame": {
                 "showTitle": true,
-                "title": "Vento a 10 m (m/s)"
+                "title": "Venta mais durante o evento?",
+                "showDescription": true,
+                "description": "n = eventos com clima (1 ponto por evento)."
               }
             }
           },
@@ -1975,7 +1978,7 @@
             "x": 8,
             "y": 2,
             "width": 4,
-            "height": 6
+            "height": 7
           }
         },
         {
@@ -1992,8 +1995,8 @@
                       "expression": "`categoria`"
                     },
                     {
-                      "name": "eventos_com_clima",
-                      "expression": "`eventos_com_clima`"
+                      "name": "n",
+                      "expression": "`n`"
                     },
                     {
                       "name": "dif_temp_max_c",
@@ -2022,20 +2025,20 @@
                     "displayName": "Categoria"
                   },
                   {
-                    "fieldName": "eventos_com_clima",
-                    "displayName": "Eventos com clima"
+                    "fieldName": "n",
+                    "displayName": "n"
                   },
                   {
                     "fieldName": "dif_temp_max_c",
-                    "displayName": "Temp. máx. (°C)"
+                    "displayName": "Δ temp. máx. (°C)"
                   },
                   {
                     "fieldName": "dif_chuva_mm_dia",
-                    "displayName": "Chuva (mm/dia)"
+                    "displayName": "Δ chuva (mm/dia)"
                   },
                   {
                     "fieldName": "dif_vento_m_s",
-                    "displayName": "Vento (m/s)"
+                    "displayName": "Δ vento (m/s)"
                   }
                 ]
               },
@@ -2047,9 +2050,9 @@
           },
           "position": {
             "x": 0,
-            "y": 8,
+            "y": 9,
             "width": 12,
-            "height": 5
+            "height": 7
           }
         }
       ]
@@ -2062,19 +2065,59 @@
       "layout": [
         {
           "widget": {
-            "name": "p5_titulo",
+            "name": "p5_cabecalho",
             "multilineTextboxSpec": {
               "lines": [
-                "## Quais eventos foram mais fortes e mais longos\n",
+                "## Quais eventos foram mais fortes e mais longos?\n",
                 "\n",
-                "Magnitude das tempestades na unidade informada pela fonte (EONET). Duração = fechamento menos início, só eventos fechados."
+                "Fontes: NASA EONET, NASA POWER e World Bank · Gold `ft03_final` · magnitude em kts, como informado pela fonte; duração = fechamento menos início"
               ]
             }
           },
           "position": {
             "x": 0,
             "y": 0,
-            "width": 12,
+            "width": 9,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "p5_ultima_carga",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_ultima_carga",
+                  "fields": [
+                    {
+                      "name": "ultima_carga",
+                      "expression": "`ultima_carga`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "ultima_carga",
+                  "displayName": "Última carga (UTC)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Última carga (UTC)"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 0,
+            "width": 3,
             "height": 2
           }
         },
@@ -2092,8 +2135,8 @@
                       "expression": "`tempestade`"
                     },
                     {
-                      "name": "sum(magnitude_max)",
-                      "expression": "SUM(`magnitude_max`)"
+                      "name": "max(magnitude_max)",
+                      "expression": "MAX(`magnitude_max`)"
                     }
                   ],
                   "disaggregated": false
@@ -2105,11 +2148,11 @@
               "widgetType": "bar",
               "encodings": {
                 "x": {
-                  "fieldName": "sum(magnitude_max)",
+                  "fieldName": "max(magnitude_max)",
                   "scale": {
                     "type": "quantitative"
                   },
-                  "displayName": "Magnitude máxima"
+                  "displayName": "Magnitude máxima (kts)"
                 },
                 "y": {
                   "fieldName": "tempestade",
@@ -2134,7 +2177,7 @@
               },
               "mark": {
                 "colors": [
-                  "#38BDF8"
+                  "#4CC3FF"
                 ]
               }
             }
@@ -2143,7 +2186,7 @@
             "x": 0,
             "y": 2,
             "width": 7,
-            "height": 8
+            "height": 9
           }
         },
         {
@@ -2153,15 +2196,15 @@
               {
                 "name": "main_query",
                 "query": {
-                  "datasetName": "ds_categoria_total",
+                  "datasetName": "ds_eventos",
                   "fields": [
                     {
                       "name": "categoria",
                       "expression": "`categoria`"
                     },
                     {
-                      "name": "sum(duracao_media_fechados)",
-                      "expression": "SUM(`duracao_media_fechados`)"
+                      "name": "avg(duracao_fechado)",
+                      "expression": "AVG(`duracao_fechado`)"
                     }
                   ],
                   "disaggregated": false
@@ -2173,7 +2216,7 @@
               "widgetType": "bar",
               "encodings": {
                 "x": {
-                  "fieldName": "sum(duracao_media_fechados)",
+                  "fieldName": "avg(duracao_fechado)",
                   "scale": {
                     "type": "quantitative"
                   },
@@ -2182,7 +2225,10 @@
                 "y": {
                   "fieldName": "categoria",
                   "scale": {
-                    "type": "categorical"
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
                   },
                   "displayName": "categoria",
                   "axis": {
@@ -2199,24 +2245,24 @@
                     "type": "categorical",
                     "mappings": [
                       {
-                        "value": "Floods",
-                        "color": "#338CED"
+                        "value": "Incêndios",
+                        "color": "#E69F00"
                       },
                       {
-                        "value": "Sea and Lake Ice",
-                        "color": "#00A888"
+                        "value": "Tempestades",
+                        "color": "#CC79A7"
                       },
                       {
-                        "value": "Severe Storms",
-                        "color": "#D28E05"
+                        "value": "Enchentes",
+                        "color": "#56B4E9"
                       },
                       {
-                        "value": "Volcanoes",
-                        "color": "#9887EF"
+                        "value": "Vulcões",
+                        "color": "#F0E442"
                       },
                       {
-                        "value": "Wildfires",
-                        "color": "#E76624"
+                        "value": "Gelo marinho e lacustre",
+                        "color": "#C9D6DD"
                       }
                     ]
                   }
@@ -2224,7 +2270,7 @@
               },
               "frame": {
                 "showTitle": true,
-                "title": "Duração média dos eventos fechados"
+                "title": "Quanto dura, em média, um evento fechado?"
               }
             }
           },
@@ -2232,7 +2278,7 @@
             "x": 7,
             "y": 2,
             "width": 5,
-            "height": 8
+            "height": 9
           }
         },
         {
@@ -2253,12 +2299,12 @@
                       "expression": "`categoria`"
                     },
                     {
-                      "name": "data_inicio",
-                      "expression": "`data_inicio`"
+                      "name": "inicio",
+                      "expression": "`inicio`"
                     },
                     {
-                      "name": "data_fechamento",
-                      "expression": "`data_fechamento`"
+                      "name": "fechamento",
+                      "expression": "`fechamento`"
                     },
                     {
                       "name": "duracao_dias",
@@ -2283,11 +2329,11 @@
                     "displayName": "Categoria"
                   },
                   {
-                    "fieldName": "data_inicio",
+                    "fieldName": "inicio",
                     "displayName": "Início"
                   },
                   {
-                    "fieldName": "data_fechamento",
+                    "fieldName": "fechamento",
                     "displayName": "Fechamento"
                   },
                   {
@@ -2304,9 +2350,9 @@
           },
           "position": {
             "x": 0,
-            "y": 10,
+            "y": 11,
             "width": 12,
-            "height": 6
+            "height": 8
           }
         }
       ]
@@ -2319,20 +2365,182 @@
       "layout": [
         {
           "widget": {
-            "name": "p6_titulo",
+            "name": "p6_cabecalho",
             "multilineTextboxSpec": {
               "lines": [
                 "## Posso confiar nestes números?\n",
                 "\n",
-                "Resultado da última execução do notebook `06_validacao`: chaves, intervalos, reconciliação entre Silver e Gold. Aviso não bloqueia; falha crítica faz o Job falhar."
+                "Fontes: NASA EONET, NASA POWER e World Bank · Gold `ft03_final` · notebook `06_validacao`: falha crítica para o Job, aviso só informa"
               ]
             }
           },
           "position": {
             "x": 0,
             "y": 0,
-            "width": 12,
+            "width": 9,
             "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "p6_ultima_carga",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_ultima_carga",
+                  "fields": [
+                    {
+                      "name": "ultima_carga",
+                      "expression": "`ultima_carga`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "ultima_carga",
+                  "displayName": "Última carga (UTC)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Última carga (UTC)"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 0,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "p6_falhas",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_kpi_qualidade",
+                  "fields": [
+                    {
+                      "name": "sum(falhas_criticas)",
+                      "expression": "SUM(`falhas_criticas`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(falhas_criticas)",
+                  "displayName": "Falhas críticas",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  },
+                  "style": {
+                    "rules": [
+                      {
+                        "condition": {
+                          "operator": ">",
+                          "operand": {
+                            "type": "data-value",
+                            "value": "0"
+                          }
+                        },
+                        "color": "#E5484D"
+                      },
+                      {
+                        "condition": {
+                          "operator": "==",
+                          "operand": {
+                            "type": "data-value",
+                            "value": "0"
+                          }
+                        },
+                        "color": "#5CC497"
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Falhas críticas",
+                "showDescription": true,
+                "description": "Verde = nenhuma regra que para o Job falhou."
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 3,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "p6_avisos",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_kpi_qualidade",
+                  "fields": [
+                    {
+                      "name": "sum(avisos)",
+                      "expression": "SUM(`avisos`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(avisos)",
+                  "displayName": "Avisos informativos",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Avisos informativos"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 3,
+            "height": 4
           }
         },
         {
@@ -2345,11 +2553,15 @@
                   "datasetName": "ds_kpi_qualidade",
                   "fields": [
                     {
-                      "name": "regras_ok",
-                      "expression": "`regras_ok`"
+                      "name": "sum(regras_ok)",
+                      "expression": "SUM(`regras_ok`)"
+                    },
+                    {
+                      "name": "regras_total",
+                      "expression": "MAX(`regras_total`)"
                     }
                   ],
-                  "disaggregated": true
+                  "disaggregated": false
                 }
               }
             ],
@@ -2358,7 +2570,7 @@
               "widgetType": "counter",
               "encodings": {
                 "value": {
-                  "fieldName": "regras_ok",
+                  "fieldName": "sum(regras_ok)",
                   "displayName": "Regras sem violação",
                   "format": {
                     "type": "number-plain",
@@ -2367,7 +2579,8 @@
                       "type": "max",
                       "places": 0
                     }
-                  }
+                  },
+                  "formatTemplate": "{{ @formatted }} de {{regras_total}}"
                 }
               },
               "frame": {
@@ -2377,15 +2590,15 @@
             }
           },
           "position": {
-            "x": 0,
+            "x": 6,
             "y": 2,
-            "width": 4,
-            "height": 3
+            "width": 3,
+            "height": 4
           }
         },
         {
           "widget": {
-            "name": "p6_aviso",
+            "name": "p6_pontos",
             "queries": [
               {
                 "name": "main_query",
@@ -2393,11 +2606,11 @@
                   "datasetName": "ds_kpi_qualidade",
                   "fields": [
                     {
-                      "name": "avisos",
-                      "expression": "`avisos`"
+                      "name": "sum(pontos_clima)",
+                      "expression": "SUM(`pontos_clima`)"
                     }
                   ],
-                  "disaggregated": true
+                  "disaggregated": false
                 }
               }
             ],
@@ -2406,8 +2619,8 @@
               "widgetType": "counter",
               "encodings": {
                 "value": {
-                  "fieldName": "avisos",
-                  "displayName": "Avisos (informativos)",
+                  "fieldName": "sum(pontos_clima)",
+                  "displayName": "Pontos com clima",
                   "format": {
                     "type": "number-plain",
                     "abbreviation": "none",
@@ -2420,63 +2633,17 @@
               },
               "frame": {
                 "showTitle": true,
-                "title": "Avisos (informativos)"
+                "title": "Pontos com clima",
+                "showDescription": true,
+                "description": "Recorte D-14."
               }
             }
           },
           "position": {
-            "x": 4,
+            "x": 9,
             "y": 2,
-            "width": 4,
-            "height": 3
-          }
-        },
-        {
-          "widget": {
-            "name": "p6_falha",
-            "queries": [
-              {
-                "name": "main_query",
-                "query": {
-                  "datasetName": "ds_kpi_qualidade",
-                  "fields": [
-                    {
-                      "name": "falhas_criticas",
-                      "expression": "`falhas_criticas`"
-                    }
-                  ],
-                  "disaggregated": true
-                }
-              }
-            ],
-            "spec": {
-              "version": 2,
-              "widgetType": "counter",
-              "encodings": {
-                "value": {
-                  "fieldName": "falhas_criticas",
-                  "displayName": "Falhas críticas",
-                  "format": {
-                    "type": "number-plain",
-                    "abbreviation": "none",
-                    "decimalPlaces": {
-                      "type": "max",
-                      "places": 0
-                    }
-                  }
-                }
-              },
-              "frame": {
-                "showTitle": true,
-                "title": "Falhas críticas"
-              }
-            }
-          },
-          "position": {
-            "x": 8,
-            "y": 2,
-            "width": 4,
-            "height": 3
+            "width": 3,
+            "height": 4
           }
         },
         {
@@ -2497,20 +2664,16 @@
                       "expression": "`descricao`"
                     },
                     {
-                      "name": "violacoes",
-                      "expression": "`violacoes`"
+                      "name": "status",
+                      "expression": "`status`"
                     },
                     {
                       "name": "critica",
                       "expression": "`critica`"
                     },
                     {
-                      "name": "status",
-                      "expression": "`status`"
-                    },
-                    {
-                      "name": "executado_em",
-                      "expression": "`executado_em`"
+                      "name": "violacoes",
+                      "expression": "`violacoes`"
                     }
                   ],
                   "disaggregated": true
@@ -2531,117 +2694,82 @@
                     "displayName": "Descrição"
                   },
                   {
-                    "fieldName": "violacoes",
-                    "displayName": "Violações"
+                    "fieldName": "status",
+                    "displayName": "Status"
                   },
                   {
                     "fieldName": "critica",
                     "displayName": "Crítica"
                   },
                   {
-                    "fieldName": "status",
-                    "displayName": "Status"
-                  },
-                  {
-                    "fieldName": "executado_em",
-                    "displayName": "Executado em"
+                    "fieldName": "violacoes",
+                    "displayName": "Ocorrências"
                   }
                 ]
               },
               "frame": {
                 "showTitle": true,
-                "title": "Regras da última validação"
+                "title": "Regras da última validação (avisos no topo)"
               }
             }
           },
           "position": {
             "x": 0,
-            "y": 5,
+            "y": 6,
             "width": 12,
-            "height": 9
+            "height": 14
+          }
+        },
+        {
+          "widget": {
+            "name": "p6_leitura",
+            "multilineTextboxSpec": {
+              "lines": [
+                "**Leitura:** se Falhas críticas = 0, os números das páginas anteriores podem ser usados. Avisos são informativos e estão explicados na documentação (`docs/00-gestao/observacoes-e-licoes.md`)."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 20,
+            "width": 12,
+            "height": 1
           }
         }
       ]
     },
     {
-      "name": "filtros",
-      "displayName": "Filtros",
-      "pageType": "PAGE_TYPE_GLOBAL_FILTERS",
+      "name": "detalhe",
+      "displayName": "Detalhe da categoria",
+      "pageType": "PAGE_TYPE_CANVAS",
       "layoutVersion": "GRID_V1",
       "layout": [
         {
           "widget": {
-            "name": "filtro_categoria",
+            "name": "p7_cabecalho",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Detalhe da categoria\n",
+                "\n",
+                "Abra pelo botão direito numa barra do Panorama (Drill to) ou escolha a categoria no filtro."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 9,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "p7_filtro",
             "queries": [
               {
-                "name": "fc_ds_categoria_mes",
+                "name": "fp_eventos",
                 "query": {
-                  "datasetName": "ds_categoria_mes",
-                  "fields": [
-                    {
-                      "name": "categoria",
-                      "expression": "`categoria`"
-                    }
-                  ],
-                  "disaggregated": false
-                }
-              },
-              {
-                "name": "fc_ds_categoria_total",
-                "query": {
-                  "datasetName": "ds_categoria_total",
-                  "fields": [
-                    {
-                      "name": "categoria",
-                      "expression": "`categoria`"
-                    }
-                  ],
-                  "disaggregated": false
-                }
-              },
-              {
-                "name": "fc_ds_mapa",
-                "query": {
-                  "datasetName": "ds_mapa",
-                  "fields": [
-                    {
-                      "name": "categoria",
-                      "expression": "`categoria`"
-                    }
-                  ],
-                  "disaggregated": false
-                }
-              },
-              {
-                "name": "fc_ds_abertos_lista",
-                "query": {
-                  "datasetName": "ds_abertos_lista",
-                  "fields": [
-                    {
-                      "name": "categoria",
-                      "expression": "`categoria`"
-                    }
-                  ],
-                  "disaggregated": false
-                }
-              },
-              {
-                "name": "fc_ds_clima",
-                "query": {
-                  "datasetName": "ds_clima",
-                  "fields": [
-                    {
-                      "name": "categoria",
-                      "expression": "`categoria`"
-                    }
-                  ],
-                  "disaggregated": false
-                }
-              },
-              {
-                "name": "fc_ds_longos",
-                "query": {
-                  "datasetName": "ds_longos",
+                  "datasetName": "ds_eventos",
                   "fields": [
                     {
                       "name": "categoria",
@@ -2660,32 +2788,256 @@
                   {
                     "fieldName": "categoria",
                     "displayName": "Categoria",
-                    "queryName": "fc_ds_categoria_mes"
+                    "queryName": "fp_eventos"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Categoria"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 0,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "p7_tabela",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_eventos",
+                  "fields": [
+                    {
+                      "name": "evento",
+                      "expression": "`evento`"
+                    },
+                    {
+                      "name": "categoria",
+                      "expression": "`categoria`"
+                    },
+                    {
+                      "name": "pais",
+                      "expression": "`pais`"
+                    },
+                    {
+                      "name": "inicio",
+                      "expression": "`inicio`"
+                    },
+                    {
+                      "name": "fechamento",
+                      "expression": "`fechamento`"
+                    },
+                    {
+                      "name": "duracao_dias",
+                      "expression": "`duracao_dias`"
+                    },
+                    {
+                      "name": "observacoes",
+                      "expression": "`observacoes`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "evento",
+                    "displayName": "Evento"
+                  },
+                  {
+                    "fieldName": "categoria",
+                    "displayName": "Categoria"
+                  },
+                  {
+                    "fieldName": "pais",
+                    "displayName": "País"
+                  },
+                  {
+                    "fieldName": "inicio",
+                    "displayName": "Início"
+                  },
+                  {
+                    "fieldName": "fechamento",
+                    "displayName": "Fechamento"
+                  },
+                  {
+                    "fieldName": "duracao_dias",
+                    "displayName": "Dias"
+                  },
+                  {
+                    "fieldName": "observacoes",
+                    "displayName": "Observações"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Eventos da categoria escolhida"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 12,
+            "height": 14
+          }
+        }
+      ]
+    },
+    {
+      "name": "filtros",
+      "displayName": "Filtros",
+      "pageType": "PAGE_TYPE_GLOBAL_FILTERS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "filtro_categoria",
+            "queries": [
+              {
+                "name": "filtro_categoria_ds_eventos",
+                "query": {
+                  "datasetName": "ds_eventos",
+                  "fields": [
+                    {
+                      "name": "categoria",
+                      "expression": "`categoria`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "filtro_categoria_ds_abertos",
+                "query": {
+                  "datasetName": "ds_abertos",
+                  "fields": [
+                    {
+                      "name": "categoria",
+                      "expression": "`categoria`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "filtro_categoria_ds_observacoes",
+                "query": {
+                  "datasetName": "ds_observacoes",
+                  "fields": [
+                    {
+                      "name": "categoria",
+                      "expression": "`categoria`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "filtro_categoria_ds_categoria_mes",
+                "query": {
+                  "datasetName": "ds_categoria_mes",
+                  "fields": [
+                    {
+                      "name": "categoria",
+                      "expression": "`categoria`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "filtro_categoria_ds_mapa_12m",
+                "query": {
+                  "datasetName": "ds_mapa_12m",
+                  "fields": [
+                    {
+                      "name": "categoria",
+                      "expression": "`categoria`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "filtro_categoria_ds_fontes",
+                "query": {
+                  "datasetName": "ds_fontes",
+                  "fields": [
+                    {
+                      "name": "categoria",
+                      "expression": "`categoria`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "filtro_categoria_ds_clima",
+                "query": {
+                  "datasetName": "ds_clima",
+                  "fields": [
+                    {
+                      "name": "categoria",
+                      "expression": "`categoria`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "categoria",
+                    "displayName": "Categoria",
+                    "queryName": "filtro_categoria_ds_eventos"
                   },
                   {
                     "fieldName": "categoria",
                     "displayName": "Categoria",
-                    "queryName": "fc_ds_categoria_total"
+                    "queryName": "filtro_categoria_ds_abertos"
                   },
                   {
                     "fieldName": "categoria",
                     "displayName": "Categoria",
-                    "queryName": "fc_ds_mapa"
+                    "queryName": "filtro_categoria_ds_observacoes"
                   },
                   {
                     "fieldName": "categoria",
                     "displayName": "Categoria",
-                    "queryName": "fc_ds_abertos_lista"
+                    "queryName": "filtro_categoria_ds_categoria_mes"
                   },
                   {
                     "fieldName": "categoria",
                     "displayName": "Categoria",
-                    "queryName": "fc_ds_clima"
+                    "queryName": "filtro_categoria_ds_mapa_12m"
                   },
                   {
                     "fieldName": "categoria",
                     "displayName": "Categoria",
-                    "queryName": "fc_ds_longos"
+                    "queryName": "filtro_categoria_ds_fontes"
+                  },
+                  {
+                    "fieldName": "categoria",
+                    "displayName": "Categoria",
+                    "queryName": "filtro_categoria_ds_clima"
                   }
                 ]
               },
@@ -2701,6 +3053,121 @@
             "width": 2,
             "height": 2
           }
+        },
+        {
+          "widget": {
+            "name": "filtro_periodo",
+            "queries": [
+              {
+                "name": "filtro_periodo_ds_eventos",
+                "query": {
+                  "datasetName": "ds_eventos",
+                  "fields": [
+                    {
+                      "name": "data_inicio",
+                      "expression": "`data_inicio`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "filtro_periodo_ds_abertos",
+                "query": {
+                  "datasetName": "ds_abertos",
+                  "fields": [
+                    {
+                      "name": "data_inicio",
+                      "expression": "`data_inicio`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "filtro_periodo_ds_observacoes",
+                "query": {
+                  "datasetName": "ds_observacoes",
+                  "fields": [
+                    {
+                      "name": "data",
+                      "expression": "`data`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "filtro_periodo_ds_categoria_mes",
+                "query": {
+                  "datasetName": "ds_categoria_mes",
+                  "fields": [
+                    {
+                      "name": "mes",
+                      "expression": "`mes`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "filtro_periodo_ds_fontes",
+                "query": {
+                  "datasetName": "ds_fontes",
+                  "fields": [
+                    {
+                      "name": "data_inicio",
+                      "expression": "`data_inicio`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-date-range-picker",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "data_inicio",
+                    "displayName": "Período (início do evento)",
+                    "queryName": "filtro_periodo_ds_eventos"
+                  },
+                  {
+                    "fieldName": "data_inicio",
+                    "displayName": "Período (início do evento)",
+                    "queryName": "filtro_periodo_ds_abertos"
+                  },
+                  {
+                    "fieldName": "data",
+                    "displayName": "Período (início do evento)",
+                    "queryName": "filtro_periodo_ds_observacoes"
+                  },
+                  {
+                    "fieldName": "mes",
+                    "displayName": "Período (início do evento)",
+                    "queryName": "filtro_periodo_ds_categoria_mes"
+                  },
+                  {
+                    "fieldName": "data_inicio",
+                    "displayName": "Período (início do evento)",
+                    "queryName": "filtro_periodo_ds_fontes"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Período (início do evento)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 2,
+            "height": 2
+          }
         }
       ]
     }
@@ -2708,33 +3175,33 @@
   "uiSettings": {
     "theme": {
       "canvasBackgroundColor": {
-        "light": "#F5F7FB",
-        "dark": "#0B1120"
+        "light": "#E4E8EB",
+        "dark": "#08141A"
       },
       "widgetBackgroundColor": {
         "light": "#FFFFFF",
-        "dark": "#131B2C"
+        "dark": "#0F1F27"
       },
       "widgetBorderColor": {
-        "light": "#E3E8F0",
-        "dark": "#1E2A40"
+        "light": "#CBD4DA",
+        "dark": "#22394A"
       },
       "fontColor": {
-        "light": "#0F172A",
-        "dark": "#E6EDF7"
+        "light": "#08141A",
+        "dark": "#EBEBEB"
       },
       "selectionColor": {
-        "light": "#0284C7",
-        "dark": "#38BDF8"
+        "light": "#2272B4",
+        "dark": "#2272B4"
       },
       "visualizationColors": [
-        "#338CED",
-        "#00A888",
-        "#D28E05",
-        "#9887EF",
-        "#E76624",
-        "#38BDF8",
-        "#94A3B8"
+        "#E69F00",
+        "#CC79A7",
+        "#56B4E9",
+        "#F0E442",
+        "#C9D6DD",
+        "#4CC3FF",
+        "#93A4AD"
       ],
       "widgetHeaderAlignment": "LEFT"
     },
