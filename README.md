@@ -7,7 +7,7 @@ Pipeline de dados ponta a ponta no Databricks Free Edition (serverless): ingest�
 | Trilha | Fast Track 03, Engenharia de Dados |
 | Ambiente | Databricks Free Edition (serverless) |
 | Catálogo | `ft03_final` (schemas `landing`, `bronze`, `silver`, `gold`, `controle`) |
-| Situação | Job executado de ponta a ponta com sucesso em 12/12/2026 (32 min 30 s) |
+| Situação | Job de 17 tarefas executado de ponta a ponta com sucesso em 12/12/2026 (13 min 51 s) |
 
 ## 1. Problema de negócio
 
@@ -101,7 +101,7 @@ Testes locais: `pip install -r requirements.txt` e `pytest`. Os testes da Silver
 
 ## 6. Evidências
 
-DAG do Job (16 tarefas):
+DAG do Job (17 tarefas; execução de 12/12/2026 das 8h13 às 8h27, 13 min 51 s, com sucesso):
 
 ![DAG do Job](evidencias/job_dag.png)
 
@@ -113,7 +113,7 @@ Lista de tarefas com duração e dependências:
 
 ![Tarefas da execução](evidencias/job_execucao_lista.png)
 
-Execução manual de 12/12/2026: 16 tarefas com sucesso, 32 min 30 s.
+Linha do tempo e lista acima: 1ª execução manual de 12/12/2026, ainda com 16 tarefas (antes da D-15), com sucesso em 32 min 30 s.
 
 ## 7. Onde está cada coisa
 

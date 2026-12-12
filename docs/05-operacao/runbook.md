@@ -17,3 +17,4 @@
 | Data | Execução | Total | Observação |
 |---|---|---|---|
 | 12/12/2026 | 1ª, manual (Run now), 6h32 às 7h05 (horário de Brasília) | 32 min 30 s, Succeeded | `setup` 22 min 53 s (células somam cerca de 11 s; o restante provavelmente foi espera antes de rodar, A validar na próxima execução); `manutencao_delta` 4 min 34 s; `gold` 1 min 51 s; demais tarefas entre 11 s e 51 s. Sem o `setup`, cerca de 10 minutos |
+| 12/12/2026 | 2ª, manual, 8h13 às 8h27, Job com 17 tarefas (D-15) | 13 min 51 s, Succeeded | `setup` voltou ao normal; no Run events, o `setup` passou de waitingForCompute para succeeded no mesmo minuto, o que reforça que os 22 minutos da 1ª execução foram espera pelo compute serverless |
