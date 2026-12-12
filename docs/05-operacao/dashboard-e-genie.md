@@ -38,6 +38,7 @@ O país de um evento é o da primeira observação (pais_ne_id ligado a gold.dim
 Eventos por milhão de habitantes vêm de gold.agg_eventos_pais_ano. Países sem par no World Bank não têm população.
 Diferenças de clima (PN-03) vêm de gold.agg_anomalia_clima_evento: dias do evento menos os 30 dias anteriores, no mesmo ponto.
 Qualidade: gold não tem erros críticos quando a última execução em ft03_final.controle.validacoes não tem status diferente de ok em regra crítica.
+Totais e contagens sempre com uma consulta de agregação (count, sum) na tabela inteira. Nunca conte as linhas de um resultado listado: o resultado mostrado é limitado a 5.000 linhas. Exemplo: total de eventos abertos = SELECT count(*) FROM ft03_final.gold.fato_evento WHERE aberto.
 Não acrescente informação que não esteja nas tabelas (geografia, causas, notícias). Se a pergunta não puder ser respondida com estas tabelas, diga isso.
 ```
 
