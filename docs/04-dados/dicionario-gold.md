@@ -7,7 +7,7 @@ Notebook `04_gold`. Cada tabela é recriada inteira a partir da Silver (`CREATE 
 | dim_calendario | dia (data) | Cálculo | do primeiro dia com dado até hoje |
 | dim_categoria | categoria (categoria_id) | Silver EONET | nomes em inglês, como na fonte |
 | dim_fonte | fonte (fonte_id) | Silver EONET | |
-| dim_pais | país do Natural Earth (pais_ne_id) | Silver referência + World Bank | `wb_pais_id` nulo quando o `WB_A3` não tem par (13 de 177 em 10/12/2026) |
+| dim_pais | país do Natural Earth (pais_ne_id) | Silver referência + World Bank | `wb_pais_id`: par com o World Bank por `WB_A3`, depois `ISO_A3_EH`, depois `ISO_A3` (coluna `par_world_bank_por`, OB-38); nulo quando nenhum casa |
 | fato_evento | evento (evento_id) | Silver EONET | `duracao_dias` = fechamento (ou hoje, se aberto) menos início; país da 1ª observação (ADR-012) |
 | ponte_evento_categoria | evento x categoria | Silver EONET | |
 | ponte_evento_fonte | evento x fonte | Silver EONET | |

@@ -59,11 +59,19 @@ resumo.append(gold("dim_categoria", "Gold: categorias de evento do NASA EONET", 
 resumo.append(gold("dim_fonte", "Gold: fontes que informam os eventos ao EONET", f"SELECT fonte_id, titulo, site FROM {S}.eonet_fontes",
     {"fonte_id": "Id da fonte (chave)", "titulo": "Nome da fonte", "site": "Página da fonte"}))
 resumo.append(gold("dim_pais", "Gold: países do Natural Earth com o par do World Bank (ADR-012)", f"""
-    SELECT r.pais_ne_id, r.nome_pt, r.nome, r.continente, w.pais_id AS wb_pais_id, w.regiao, w.faixa_renda
-    FROM {S}.ref_paises_poligonos r LEFT JOIN {S}.wb_paises w ON w.pais_id = r.wb_a3 AND NOT w.eh_agregado""",
+    WITH pares AS (
+        SELECT r.pais_ne_id, r.nome_pt, r.nome, r.continente, w.pais_id, w.regiao, w.faixa_renda,
+               CASE WHEN w.pais_id = r.wb_a3 THEN 1 WHEN w.pais_id = r.iso_a3_eh THEN 2 WHEN w.pais_id = r.iso_a3 THEN 3 END AS prioridade
+        FROM {S}.ref_paises_poligonos r
+        LEFT JOIN {S}.wb_paises w ON w.pais_id IN (r.wb_a3, r.iso_a3_eh, r.iso_a3) AND NOT w.eh_agregado)
+    SELECT pais_ne_id, nome_pt, nome, continente, min_by(pais_id, prioridade) AS wb_pais_id,
+           min_by(regiao, prioridade) AS regiao, min_by(faixa_renda, prioridade) AS faixa_renda,
+           CASE min(prioridade) WHEN 1 THEN 'WB_A3' WHEN 2 THEN 'ISO_A3_EH' WHEN 3 THEN 'ISO_A3' END AS par_world_bank_por
+    FROM pares GROUP BY pais_ne_id, nome_pt, nome, continente""",
     {"pais_ne_id": "ADM0_A3 do Natural Earth (chave)", "nome_pt": "Nome em português (NAME_PT)", "nome": "Nome em inglês (NAME)",
-     "continente": "CONTINENT do Natural Earth", "wb_pais_id": "Código do país no World Bank (nulo: sem par pelo WB_A3)",
-     "regiao": "Região do World Bank", "faixa_renda": "Faixa de renda do World Bank"}))
+     "continente": "CONTINENT do Natural Earth", "wb_pais_id": "Código do país no World Bank (nulo: sem par por WB_A3, ISO_A3_EH nem ISO_A3)",
+     "regiao": "Região do World Bank", "faixa_renda": "Faixa de renda do World Bank",
+     "par_world_bank_por": "Campo do Natural Earth que casou com o World Bank (OB-38): WB_A3, depois ISO_A3_EH, depois ISO_A3"}))
 
 # COMMAND ----------
 
