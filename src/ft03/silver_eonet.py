@@ -124,3 +124,58 @@ def fontes(bronze: DataFrame) -> DataFrame:
             .select(F.col("s.id").alias("fonte_id"), F.col("s.title").alias("titulo"),
                     F.col("s.source").alias("site"), F.col("s.link").alias("link"), "_lote_id")
             .dropDuplicates(["fonte_id"]))
+
+
+# Ordem das coordenadas dos polígonos (OB-36, D-15)
+# Observado em 12/12/2026: parte dos polígonos de enchente vem como [latitude, longitude], o contrário do GeoJSON.
+# Regra (decisão D-15): testar as duas ordens e ficar com a que cai num país citado no título ("Flood in <país> <id>");
+# sem confirmação, a geometria vai para as rejeitadas. O teste espacial (st_intersects) fica no notebook 03_silver_ordem_poligonos.
+
+PADRAO_TITULO_ENCHENTE = r"^Flood in (.+) [0-9]+$"  # formato visto nos títulos das enchentes do EONET
+
+
+def paises_do_titulo(titulo):
+    """Texto com o(s) país(es) do título de enchente (ex.: 'Indonesia, Malaysia, Thailand'); nulo se o título não segue o padrão."""
+    parte = F.regexp_extract(titulo, PADRAO_TITULO_ENCHENTE, 1)
+    return F.when(parte != "", parte)
+
+
+def titulo_cita_pais(parte, nome):
+    """Verdadeiro se o nome do país aparece como item inteiro da lista do título (separada por vírgula ou ' and ').
+
+    Usa delimitadores para 'Niger' não casar com 'Nigeria' nem 'Guinea' com 'Papua New Guinea'."""
+    lista = F.concat(F.lit(", "), F.regexp_replace(parte, " and ", ", "), F.lit(","))  # 'A and B' vira ', A, B,'
+    inteira = F.concat(F.lit(", "), parte, F.lit(","))  # para nomes com ' and ' (ex.: Bosnia and Herzegovina)
+    alvo = F.concat(F.lit(", "), nome, F.lit(","))
+    return F.contains(F.lower(lista), F.lower(alvo)) | F.contains(F.lower(inteira), F.lower(alvo))
+
+
+def anel_externo(coordenadas_json):
+    """Anel externo do Polygon como veio da fonte (lista de pares)."""
+    return F.from_json(coordenadas_json, "array<array<array<double>>>")[0]
+
+
+def medias_anel(anel):
+    """(média do 1º número, média do 2º número) dos vértices, sem o vértice de fechamento."""
+    vertices = F.slice(anel, 1, F.size(anel) - 1)
+    media = lambda i: F.aggregate(vertices, F.lit(0.0), lambda acc, v: acc + v[i]) / F.size(vertices)
+    return media(0), media(1)
+
+
+def anel_no_intervalo(anel, i_lon, i_lat):
+    """Verdadeiro se todos os vértices ficam em -180..180 (posição i_lon) e -90..90 (posição i_lat)."""
+    return F.forall(anel, lambda v: (F.abs(v[i_lon]) <= 180) & (F.abs(v[i_lat]) <= 90))
+
+
+def poligono_geojson(anel, trocar: bool):
+    """GeoJSON do Polygon (só o anel externo), na ordem da fonte ou com os pares trocados."""
+    pares = F.transform(anel, lambda v: F.array(v[1], v[0])) if trocar else anel
+    return F.concat(F.lit('{"type":"Polygon","coordinates":['), F.to_json(pares), F.lit("]}"))
+
+
+def decidir_ordem(tem_titulo, casa_fonte, casa_trocada):
+    """fonte | trocada | nao_confirmada | sem_titulo (a fonte vence quando as duas ordens casam)."""
+    return (F.when(~tem_titulo, "sem_titulo")
+             .when(casa_fonte, "fonte")
+             .when(casa_trocada, "trocada")
+             .otherwise("nao_confirmada"))

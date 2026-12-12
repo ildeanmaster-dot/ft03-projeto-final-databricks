@@ -5,7 +5,7 @@
 # ///
 # MAGIC %md
 # MAGIC # 07 Job: cria ou atualiza o Job multi-tarefa do projeto
-# MAGIC **O que faz:** monta a definição do Job (16 tarefas, uma por notebook, com dependências e parâmetros) e, quando o widget `acao` = `criar_ou_atualizar`, cria o Job ou atualiza o que já existe com o mesmo nome.
+# MAGIC **O que faz:** monta a definição do Job (17 tarefas, uma por notebook, com dependências e parâmetros) e, quando o widget `acao` = `criar_ou_atualizar`, cria o Job ou atualiza o que já existe com o mesmo nome.
 # MAGIC **Por quê:** o caminho dos notebooks é calculado a partir desta Git folder, então o repositório não guarda caminho pessoal; rodar de novo não duplica o Job (procura pelo nome e usa `reset`).
 # MAGIC **Resultado esperado:** com `acao` = `mostrar`, a tabela de tarefas e o JSON, sem mudar nada; com `criar_ou_atualizar`, o `job_id` e o link relativo do Job. O agendamento nasce **pausado**.
 
@@ -40,8 +40,9 @@ TAREFAS = [
     ("bronze_world_bank", "02_bronze", ["ingestao_world_bank"], {"fonte": "world_bank"}),
     ("silver_world_bank", "03_silver_world_bank", ["bronze_world_bank"], {}),
     ("silver_referencia", "03_silver_referencia", ["setup"], {}),
-    ("silver_evento_pais", "03_silver_evento_pais", ["silver_eonet", "silver_referencia"], {"modo_carga": "incremental"}),
-    ("silver_pontos_power", "03_silver_pontos_power", ["silver_eonet"], {}),
+    ("silver_ordem_poligonos", "03_silver_ordem_poligonos", ["silver_eonet", "silver_referencia"], {}),
+    ("silver_evento_pais", "03_silver_evento_pais", ["silver_ordem_poligonos"], {"modo_carga": "incremental"}),
+    ("silver_pontos_power", "03_silver_pontos_power", ["silver_ordem_poligonos"], {}),
     ("ingestao_power", "01_ingestao_api", ["silver_pontos_power"], {"fonte": "power", "max_pontos_power": MAX_PONTOS}),
     ("bronze_power", "02_bronze", ["ingestao_power"], {"fonte": "power"}),
     ("silver_power", "03_silver_power", ["bronze_power"], {}),

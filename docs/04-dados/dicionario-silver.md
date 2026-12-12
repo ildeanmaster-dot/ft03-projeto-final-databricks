@@ -35,7 +35,19 @@ Tabelas tipadas e sem duplicata, gravadas com `MERGE`. Coluna **Classe**: Origem
 | _lote_id, _atualizado_em | | | como em eventos |
 
 ### silver.eonet_geometrias_rejeitadas
-Mesmas colunas de `eonet_geometrias` mais `motivo`: data ausente ou fora do formato, sem ponto (tipo de geometria não tratado) ou coordenada fora de -90..90 / -180..180.
+Mesmas colunas de `eonet_geometrias` mais `motivo`: data ausente ou fora do formato, sem ponto (tipo de geometria não tratado) ou coordenada fora de -90..90 / -180..180. O `03_silver_ordem_poligonos` acrescenta `ordem lat/lon não confirmada pelo título` (D-15) e devolve para `eonet_geometrias` os polígonos cuja ordem trocada foi confirmada.
+
+### silver.eonet_poligonos_ordem (chave: geometria_id; notebook `03_silver_ordem_poligonos`, D-15)
+Refeita inteira a cada execução. Decide a ordem das coordenadas de cada Polygon e corrige `eonet_geometrias`.
+
+| Coluna | Descrição | Classe |
+|---|---|---|
+| geometria_id, evento_id, titulo | Polígono e evento | Origem |
+| paises_titulo | Texto depois de `Flood in` e antes do id no título | Cálculo (regex sobre a origem) |
+| paises_ne | `pais_ne_id` dos países do título achados nos nomes do Natural Earth (NAME, NAME_LONG, ADMIN, NAME_EN, BRK_NAME, GEOUNIT) | Cálculo |
+| casa_ordem_fonte, casa_ordem_trocada | O polígono, na ordem da fonte ou com os pares trocados, toca um país do título (`st_intersects`) | Cálculo |
+| ordem | `fonte`, `trocada`, `nao_confirmada` (vai para as rejeitadas) ou `sem_titulo` (título fora do padrão: fica como veio) | Cálculo (regra D-15) |
+| latitude, longitude | Média dos vértices do anel externo na ordem escolhida | Cálculo |
 
 ### silver.eonet_categorias (chave: categoria_id) e silver.eonet_fontes (chave: fonte_id)
 | Tabela | Colunas | Classe |

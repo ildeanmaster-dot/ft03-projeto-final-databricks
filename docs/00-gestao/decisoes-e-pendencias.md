@@ -17,6 +17,7 @@
 | D-12 | 10/12/2026 | Uma skill de documentação por API (World Bank, Open-Meteo, USGS, NASA EONET, NASA POWER) para validar e testar | Freitas |
 | D-13 | 10/12/2026 | ADR-012 aceita: país do evento pelo polígono do Natural Earth com `st_contains`; ponto fora de qualquer polígono fica Sem país | Freitas |
 | D-14 | 10/12/2026 | Recorte do POWER para a PN-03: 1ª observação de cada evento de tempestades, gelo, enchentes e vulcões, mais amostra fixa de incêndios por hash do evento (fração 0,017, cerca de 300 eventos; ajustada de 0,05 na OB-29). Cerca de 1.380 pontos em vez de 11.397 | Freitas |
+| D-15 | 12/12/2026 | Polígonos de enchente com latitude e longitude trocadas: testar as duas ordens com `st_intersects` contra os países citados no título (`Flood in <país> <id>`, nomes do Natural Earth) e ficar com a que casa; a ordem da fonte vence se as duas casarem; sem confirmação, a geometria vai para as rejeitadas (notebook `03_silver_ordem_poligonos`, OB-36) | Freitas, cartão de decisão |
 
 ## Pendências
 | ID | Pergunta | Dono | Situação |

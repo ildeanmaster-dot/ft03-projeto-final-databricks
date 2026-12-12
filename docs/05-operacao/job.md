@@ -20,8 +20,9 @@ O Job é criado pelo notebook `notebooks/07_criar_job.py`, que calcula o caminho
 | bronze_world_bank | 02_bronze | ingestao_world_bank | fonte=world_bank |
 | silver_world_bank | 03_silver_world_bank | bronze_world_bank | - |
 | silver_referencia | 03_silver_referencia | setup | - |
-| silver_evento_pais | 03_silver_evento_pais | silver_eonet, silver_referencia | modo_carga=incremental |
-| silver_pontos_power | 03_silver_pontos_power | silver_eonet | - |
+| silver_ordem_poligonos | 03_silver_ordem_poligonos | silver_eonet, silver_referencia | - |
+| silver_evento_pais | 03_silver_evento_pais | silver_ordem_poligonos | modo_carga=incremental |
+| silver_pontos_power | 03_silver_pontos_power | silver_ordem_poligonos | - |
 | ingestao_power | 01_ingestao_api | silver_pontos_power | fonte=power, max_pontos_power=200 |
 | bronze_power | 02_bronze | ingestao_power | fonte=power |
 | silver_power | 03_silver_power | bronze_power | - |

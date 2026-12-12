@@ -52,6 +52,7 @@ REGRAS = [
     ("REC-03", "toda geometria tem linha na ligação com país (ADR-012)", f"""
         SELECT count(*) FROM {S}.eonet_geometrias g LEFT ANTI JOIN {S}.eonet_geometria_pais p USING (geometria_id)""", True),
     ("INFO-01", "geometrias rejeitadas na Silver (informativo)", f"SELECT count(*) FROM {S}.eonet_geometrias_rejeitadas", False),
+    ("INFO-02", "polígonos com latitude e longitude trocadas na fonte e corrigidos pela regra D-15 (informativo)", f"SELECT count_if(ordem = 'trocada') FROM {S}.eonet_poligonos_ordem", False),
 ]
 
 # COMMAND ----------

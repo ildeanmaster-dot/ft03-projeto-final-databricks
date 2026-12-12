@@ -1,6 +1,6 @@
 # FT03 Projeto Final: Radar de eventos naturais no Databricks
 
-Pipeline de dados ponta a ponta no Databricks Free Edition (serverless): ingestão resiliente de três APIs REST dentro do Databricks, arquitetura medalhão (Landing, Bronze, Silver, Gold) no Unity Catalog com Delta Lake, qualidade de dados e orquestração por um Lakeflow Job de 16 tarefas.
+Pipeline de dados ponta a ponta no Databricks Free Edition (serverless): ingestão resiliente de três APIs REST dentro do Databricks, arquitetura medalhão (Landing, Bronze, Silver, Gold) no Unity Catalog com Delta Lake, qualidade de dados e orquestração por um Lakeflow Job de 17 tarefas.
 
 | Item | Valor |
 |---|---|
@@ -56,12 +56,14 @@ flowchart LR
 |---|---|---|
 | Landing | grava o JSON exatamente como veio, em `/Volumes/ft03_final/landing/raw/<entidade>/<ano>/<mes>/<dia>/` | `01_ingestao_api` (e `01a` a `01d` para rodar à mão) |
 | Bronze | lê só arquivos novos, com schema explícito e metadados de auditoria | `02_bronze` |
-| Silver | tipagem, `explode` do JSON aninhado, deduplicação pelo lote mais recente, `MERGE`; linhas inválidas vão para tabelas `_rejeitadas` | `03_silver_*` |
+| Silver | tipagem, correção da ordem lat/lon dos polígonos (D-15), `explode` do JSON aninhado, deduplicação pelo lote mais recente, `MERGE`; linhas inválidas vão para tabelas `_rejeitadas` | `03_silver_*` |
 | Gold | modelo em estrela, comentário em cada coluna | `04_gold` |
 | Manutenção | `OPTIMIZE`, `VACUUM` (168 h), `DESCRIBE HISTORY` e Time Travel | `05_manutencao_delta` |
 | Qualidade | 11 regras e reconciliação entre camadas; falha o Job se uma regra crítica quebrar | `06_validacao` |
 
 Ligação evento x país (ADR-012): `st_contains` entre o ponto da 1ª observação e os polígonos do Natural Earth.
+
+Ordem das coordenadas (D-15): parte dos polígonos de enchente do EONET vem como [latitude, longitude]. O `03_silver_ordem_poligonos` testa as duas ordens com `st_intersects` contra o país citado no título e fica com a que casa; sem confirmação, a geometria vai para as rejeitadas.
 
 ## 4. Modelo da Gold
 

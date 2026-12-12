@@ -91,3 +91,33 @@ def test_pontes(spark, tmp_path):
     b = bronze(spark, tmp_path, [("a.json", "L1", [evento("E1", [ponto("2025-01-02T00:00:00Z", 1.0, 1.0)], cats=("severeStorms", "floods"), fontes_=("JTWC", "GDACS"))])])
     oc = se.ocorrencias(b)
     assert se.ponte_categorias(oc).count() == 2 and se.ponte_fontes(oc).count() == 2
+
+
+def test_paises_do_titulo_e_casamento(spark):
+    from pyspark.sql import functions as F
+    df = spark.createDataFrame([
+        ("Flood in Bangladesh 1104015", "Bangladesh", True),
+        ("Flood in Indonesia, Malaysia, Thailand 1103646", "Malaysia", True),
+        ("Flood in Nigeria 1104105", "Niger", False),
+        ("Flood in Papua New Guinea 1", "Guinea", False),
+        ("Flood in Bosnia and Herzegovina 2", "Bosnia and Herzegovina", True),
+        ("Flood in Spain and Portugal 3", "portugal", True),
+        ("Sharpe Wildfire, Baca, Colorado", "Colorado", None),
+    ], "titulo string, nome string, esperado boolean")
+    r = df.select("esperado", se.titulo_cita_pais(se.paises_do_titulo(F.col("titulo")), F.col("nome")).alias("casa")).collect()
+    assert [x.casa for x in r] == [x.esperado for x in r]
+
+
+def test_ordem_poligono(spark):
+    from pyspark.sql import functions as F
+    js = json.dumps([[[24.0, 91.0], [24.0, 92.0], [25.0, 92.0], [24.0, 91.0]]])  # [lat, lon] como nas enchentes rejeitadas
+    df = spark.createDataFrame([(js,)], "c string").select(se.anel_externo(F.col("c")).alias("a"))
+    m0, m1 = se.medias_anel(F.col("a"))
+    r = df.select(m0.alias("m0"), m1.alias("m1"),
+                  se.anel_no_intervalo(F.col("a"), 0, 1).alias("fonte_ok"), se.anel_no_intervalo(F.col("a"), 1, 0).alias("trocada_ok"),
+                  se.poligono_geojson(F.col("a"), True).alias("g")).first()
+    assert (round(r.m0, 4), round(r.m1, 4)) == (24.3333, 91.6667)  # sem o vértice de fechamento
+    assert (r.fonte_ok, r.trocada_ok) == (False, True)  # latitude 91 é impossível na ordem da fonte
+    assert json.loads(r.g) == {"type": "Polygon", "coordinates": [[[91.0, 24.0], [92.0, 24.0], [92.0, 25.0], [91.0, 24.0]]]}
+    d = spark.createDataFrame([(True, True, True), (True, False, True), (True, False, False), (False, True, False)], "t boolean, f boolean, x boolean")
+    assert [x.o for x in d.select(se.decidir_ordem(F.col("t"), F.col("f"), F.col("x")).alias("o")).collect()] == ["fonte", "trocada", "nao_confirmada", "sem_titulo"]
