@@ -60,7 +60,7 @@
       "displayName": "Eventos abertos",
       "queryLines": [
         "SELECT e.titulo AS evento, c.titulo AS categoria, coalesce(p.nome_pt, 'Sem país atribuído') AS pais,\n",
-        "  e.data_inicio, e.data_ultima_observacao, e.duracao_dias AS dias_aberto, e.qtd_geometrias AS observacoes\n",
+        "  date_format(e.data_inicio, 'dd/MM/yyyy') AS data_inicio, date_format(e.data_ultima_observacao, 'dd/MM/yyyy') AS data_ultima_observacao, e.duracao_dias AS dias_aberto, e.qtd_geometrias AS observacoes\n",
         "FROM ft03_final.gold.fato_evento e\n",
         "JOIN ft03_final.gold.dim_categoria c USING (categoria_id)\n",
         "LEFT JOIN ft03_final.gold.dim_pais p USING (pais_ne_id)\n",
@@ -122,7 +122,8 @@
       "name": "ds_longos",
       "displayName": "Eventos fechados mais longos",
       "queryLines": [
-        "SELECT e.titulo AS evento, c.titulo AS categoria, e.data_inicio, e.data_fechamento, e.duracao_dias\n",
+        "SELECT e.titulo AS evento, c.titulo AS categoria, date_format(e.data_inicio, 'dd/MM/yyyy') AS data_inicio,\n",
+        "  date_format(e.data_fechamento, 'dd/MM/yyyy') AS data_fechamento, e.duracao_dias\n",
         "FROM ft03_final.gold.fato_evento e JOIN ft03_final.gold.dim_categoria c USING (categoria_id)\n",
         "WHERE NOT e.aberto ORDER BY e.duracao_dias DESC LIMIT 10"
       ]
@@ -170,7 +171,7 @@
             "x": 0,
             "y": 0,
             "width": 12,
-            "height": 3
+            "height": 2
           }
         },
         {
@@ -216,7 +217,7 @@
           },
           "position": {
             "x": 0,
-            "y": 3,
+            "y": 2,
             "width": 2,
             "height": 3
           }
@@ -264,7 +265,7 @@
           },
           "position": {
             "x": 2,
-            "y": 3,
+            "y": 2,
             "width": 2,
             "height": 3
           }
@@ -312,7 +313,7 @@
           },
           "position": {
             "x": 4,
-            "y": 3,
+            "y": 2,
             "width": 2,
             "height": 3
           }
@@ -360,7 +361,7 @@
           },
           "position": {
             "x": 6,
-            "y": 3,
+            "y": 2,
             "width": 2,
             "height": 3
           }
@@ -408,7 +409,7 @@
           },
           "position": {
             "x": 8,
-            "y": 3,
+            "y": 2,
             "width": 2,
             "height": 3
           }
@@ -456,7 +457,7 @@
           },
           "position": {
             "x": 10,
-            "y": 3,
+            "y": 2,
             "width": 2,
             "height": 3
           }
@@ -548,7 +549,7 @@
           },
           "position": {
             "x": 0,
-            "y": 6,
+            "y": 5,
             "width": 8,
             "height": 7
           }
@@ -577,14 +578,30 @@
             ],
             "spec": {
               "version": 3,
-              "widgetType": "pie",
+              "widgetType": "bar",
               "encodings": {
-                "angle": {
+                "x": {
                   "fieldName": "sum(eventos)",
                   "scale": {
                     "type": "quantitative"
                   },
                   "displayName": "Eventos"
+                },
+                "y": {
+                  "fieldName": "categoria",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  },
+                  "displayName": "categoria",
+                  "axis": {
+                    "hideTitle": true
+                  }
+                },
+                "label": {
+                  "show": true
                 },
                 "color": {
                   "fieldName": "categoria",
@@ -614,22 +631,19 @@
                       }
                     ]
                   }
-                },
-                "label": {
-                  "show": true
                 }
               },
               "frame": {
                 "showTitle": true,
-                "title": "Peso de cada categoria no total",
+                "title": "Total de eventos por categoria",
                 "showDescription": true,
-                "description": "Participação de cada categoria no total de eventos."
+                "description": "Eventos ativos de janeiro de 2025 em diante, do maior para o menor."
               }
             }
           },
           "position": {
             "x": 8,
-            "y": 6,
+            "y": 5,
             "width": 4,
             "height": 7
           }
@@ -712,7 +726,7 @@
           },
           "position": {
             "x": 0,
-            "y": 13,
+            "y": 12,
             "width": 12,
             "height": 9
           }
@@ -792,7 +806,7 @@
           },
           "position": {
             "x": 0,
-            "y": 22,
+            "y": 21,
             "width": 12,
             "height": 5
           }
@@ -1429,7 +1443,10 @@
                 "y": {
                   "fieldName": "pais",
                   "scale": {
-                    "type": "categorical"
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
                   },
                   "displayName": "pais",
                   "axis": {
@@ -1494,7 +1511,10 @@
                 "y": {
                   "fieldName": "pais",
                   "scale": {
-                    "type": "categorical"
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
                   },
                   "displayName": "pais",
                   "axis": {
@@ -1559,7 +1579,10 @@
                 "y": {
                   "fieldName": "faixa_renda",
                   "scale": {
-                    "type": "categorical"
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
                   },
                   "displayName": "faixa_renda",
                   "axis": {
@@ -2091,7 +2114,10 @@
                 "y": {
                   "fieldName": "tempestade",
                   "scale": {
-                    "type": "categorical"
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
                   },
                   "displayName": "tempestade",
                   "axis": {
