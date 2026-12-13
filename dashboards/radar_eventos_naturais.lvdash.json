@@ -11,9 +11,9 @@
         "  e.pais_ne_id, o.latitude, o.longitude,\n",
         "  date_format(e.data_inicio, 'dd/MM/yyyy') AS inicio, date_format(e.data_fechamento, 'dd/MM/yyyy') AS fechamento,\n",
         "  e.duracao_dias, e.qtd_geometrias AS observacoes\n",
-        "FROM ft03_final.gold.fato_evento e LEFT JOIN ft03_final.gold.dim_pais p USING (pais_ne_id)\n",
+        "FROM gold.fato_evento e LEFT JOIN gold.dim_pais p USING (pais_ne_id)\n",
         "LEFT JOIN (SELECT evento_id, min_by(latitude, data) AS latitude, min_by(longitude, data) AS longitude\n",
-        "   FROM ft03_final.gold.fato_evento_observacao GROUP BY evento_id) o USING (evento_id)"
+        "   FROM gold.fato_evento_observacao GROUP BY evento_id) o USING (evento_id)"
       ]
     },
     {
@@ -22,7 +22,7 @@
       "queryLines": [
         "SELECT e.evento_id, CASE e.categoria_id WHEN 'wildfires' THEN 'Incêndios' WHEN 'severeStorms' THEN 'Tempestades' WHEN 'floods' THEN 'Enchentes' WHEN 'volcanoes' THEN 'Vulcões' WHEN 'seaLakeIce' THEN 'Gelo marinho e lacustre' ELSE e.categoria_id END AS categoria, e.data_inicio, coalesce(CAST(year(e.data_inicio) AS STRING), 'Sem data') AS ano, CASE month(e.data_inicio) WHEN 1 THEN '01 janeiro' WHEN 2 THEN '02 fevereiro' WHEN 3 THEN '03 março' WHEN 4 THEN '04 abril' WHEN 5 THEN '05 maio' WHEN 6 THEN '06 junho' WHEN 7 THEN '07 julho' WHEN 8 THEN '08 agosto' WHEN 9 THEN '09 setembro' WHEN 10 THEN '10 outubro' WHEN 11 THEN '11 novembro' WHEN 12 THEN '12 dezembro' ELSE 'Sem data' END AS mes_ano,\n",
         "  coalesce(p.nome_pt, 'Sem país atribuído') AS pais, coalesce(p.continente, 'Sem país atribuído') AS continente, CASE WHEN e.aberto THEN 'Aberto' ELSE 'Fechado' END AS situacao\n",
-        "FROM ft03_final.gold.fato_evento e LEFT JOIN ft03_final.gold.dim_pais p USING (pais_ne_id) WHERE e.data_inicio >= DATE'2025-01-01'"
+        "FROM gold.fato_evento e LEFT JOIN gold.dim_pais p USING (pais_ne_id) WHERE e.data_inicio >= DATE'2025-01-01'"
       ]
     },
     {
@@ -37,9 +37,9 @@
         "  CASE WHEN e.duracao_dias <= 30 THEN '1. Até 30 dias' WHEN e.duracao_dias <= 365 THEN '2. 31 a 365 dias' ELSE '3. Mais de 1 ano' END AS tempo_aberto,\n",
         "  date_format(e.data_inicio, 'dd/MM/yyyy') AS inicio, date_format(e.data_ultima_observacao, 'dd/MM/yyyy') AS ultima_observacao,\n",
         "  e.qtd_geometrias AS observacoes\n",
-        "FROM ft03_final.gold.fato_evento e LEFT JOIN ft03_final.gold.dim_pais p USING (pais_ne_id)\n",
+        "FROM gold.fato_evento e LEFT JOIN gold.dim_pais p USING (pais_ne_id)\n",
         "LEFT JOIN (SELECT evento_id, min_by(latitude, data) AS latitude, min_by(longitude, data) AS longitude\n",
-        "   FROM ft03_final.gold.fato_evento_observacao GROUP BY evento_id) o USING (evento_id)\n",
+        "   FROM gold.fato_evento_observacao GROUP BY evento_id) o USING (evento_id)\n",
         "WHERE e.aberto ORDER BY e.duracao_dias DESC"
       ]
     },
@@ -49,7 +49,7 @@
       "queryLines": [
         "SELECT ob.geometria_id, CASE e.categoria_id WHEN 'wildfires' THEN 'Incêndios' WHEN 'severeStorms' THEN 'Tempestades' WHEN 'floods' THEN 'Enchentes' WHEN 'volcanoes' THEN 'Vulcões' WHEN 'seaLakeIce' THEN 'Gelo marinho e lacustre' ELSE e.categoria_id END AS categoria, e.data_inicio, coalesce(CAST(year(e.data_inicio) AS STRING), 'Sem data') AS ano, CASE month(e.data_inicio) WHEN 1 THEN '01 janeiro' WHEN 2 THEN '02 fevereiro' WHEN 3 THEN '03 março' WHEN 4 THEN '04 abril' WHEN 5 THEN '05 maio' WHEN 6 THEN '06 junho' WHEN 7 THEN '07 julho' WHEN 8 THEN '08 agosto' WHEN 9 THEN '09 setembro' WHEN 10 THEN '10 outubro' WHEN 11 THEN '11 novembro' WHEN 12 THEN '12 dezembro' ELSE 'Sem data' END AS mes_ano,\n",
         "  coalesce(p.nome_pt, 'Sem país atribuído') AS pais, coalesce(p.continente, 'Sem país atribuído') AS continente, CASE WHEN e.aberto THEN 'Aberto' ELSE 'Fechado' END AS situacao\n",
-        "FROM ft03_final.gold.fato_evento_observacao ob JOIN ft03_final.gold.fato_evento e USING (evento_id) LEFT JOIN ft03_final.gold.dim_pais p ON p.pais_ne_id = e.pais_ne_id"
+        "FROM gold.fato_evento_observacao ob JOIN gold.fato_evento e USING (evento_id) LEFT JOIN gold.dim_pais p ON p.pais_ne_id = e.pais_ne_id"
       ]
     },
     {
@@ -58,8 +58,8 @@
       "queryLines": [
         "SELECT e.evento_id, CASE e.categoria_id WHEN 'wildfires' THEN 'Incêndios' WHEN 'severeStorms' THEN 'Tempestades' WHEN 'floods' THEN 'Enchentes' WHEN 'volcanoes' THEN 'Vulcões' WHEN 'seaLakeIce' THEN 'Gelo marinho e lacustre' ELSE e.categoria_id END AS categoria, e.data_inicio, coalesce(CAST(year(e.data_inicio) AS STRING), 'Sem data') AS ano, CASE month(e.data_inicio) WHEN 1 THEN '01 janeiro' WHEN 2 THEN '02 fevereiro' WHEN 3 THEN '03 março' WHEN 4 THEN '04 abril' WHEN 5 THEN '05 maio' WHEN 6 THEN '06 junho' WHEN 7 THEN '07 julho' WHEN 8 THEN '08 agosto' WHEN 9 THEN '09 setembro' WHEN 10 THEN '10 outubro' WHEN 11 THEN '11 novembro' WHEN 12 THEN '12 dezembro' ELSE 'Sem data' END AS mes_ano,\n",
         "  coalesce(p.nome_pt, 'Sem país atribuído') AS pais, coalesce(p.continente, 'Sem país atribuído') AS continente, CASE WHEN e.aberto THEN 'Aberto' ELSE 'Fechado' END AS situacao, o.latitude, o.longitude\n",
-        "FROM ft03_final.gold.fato_evento e LEFT JOIN ft03_final.gold.dim_pais p USING (pais_ne_id) JOIN (SELECT evento_id, min_by(latitude, data) AS latitude, min_by(longitude, data) AS longitude\n",
-        "   FROM ft03_final.gold.fato_evento_observacao GROUP BY evento_id) o USING (evento_id)\n",
+        "FROM gold.fato_evento e LEFT JOIN gold.dim_pais p USING (pais_ne_id) JOIN (SELECT evento_id, min_by(latitude, data) AS latitude, min_by(longitude, data) AS longitude\n",
+        "   FROM gold.fato_evento_observacao GROUP BY evento_id) o USING (evento_id)\n",
         "WHERE e.data_inicio >= add_months(current_date(), -12)"
       ]
     },
@@ -71,8 +71,8 @@
         "  coalesce(p.nome_pt, 'Sem país atribuído') AS pais, coalesce(p.continente, 'Sem país atribuído') AS continente, CASE WHEN e.aberto THEN 'Aberto' ELSE 'Fechado' END AS situacao,\n",
         "  date_format(e.data_inicio, 'dd/MM/yyyy') AS inicio, date_format(e.data_fechamento, 'dd/MM/yyyy') AS fechamento,\n",
         "  e.duracao_dias, e.qtd_geometrias AS observacoes\n",
-        "FROM ft03_final.gold.ponte_evento_fonte pf JOIN ft03_final.gold.dim_fonte f USING (fonte_id) JOIN ft03_final.gold.fato_evento e USING (evento_id)\n",
-        "LEFT JOIN ft03_final.gold.dim_pais p ON p.pais_ne_id = e.pais_ne_id ORDER BY e.data_inicio DESC"
+        "FROM gold.ponte_evento_fonte pf JOIN gold.dim_fonte f USING (fonte_id) JOIN gold.fato_evento e USING (evento_id)\n",
+        "LEFT JOIN gold.dim_pais p ON p.pais_ne_id = e.pais_ne_id ORDER BY e.data_inicio DESC"
       ]
     },
     {
@@ -80,7 +80,7 @@
       "displayName": "Impacto por país (país x categoria x mês x situação)",
       "queryLines": [
         "WITH pop AS (SELECT pais_ne_id, max_by(populacao, ano_populacao) AS populacao, max(faixa_renda) AS faixa_renda\n",
-        "             FROM ft03_final.gold.agg_eventos_pais_ano WHERE populacao IS NOT NULL GROUP BY pais_ne_id)\n",
+        "             FROM gold.agg_eventos_pais_ano WHERE populacao IS NOT NULL GROUP BY pais_ne_id)\n",
         "SELECT p.nome AS pais_en, CASE e.categoria_id WHEN 'wildfires' THEN 'Incêndios' WHEN 'severeStorms' THEN 'Tempestades' WHEN 'floods' THEN 'Enchentes' WHEN 'volcanoes' THEN 'Vulcões' WHEN 'seaLakeIce' THEN 'Gelo marinho e lacustre' ELSE e.categoria_id END AS categoria, e.data_inicio, coalesce(CAST(year(e.data_inicio) AS STRING), 'Sem data') AS ano, CASE month(e.data_inicio) WHEN 1 THEN '01 janeiro' WHEN 2 THEN '02 fevereiro' WHEN 3 THEN '03 março' WHEN 4 THEN '04 abril' WHEN 5 THEN '05 maio' WHEN 6 THEN '06 junho' WHEN 7 THEN '07 julho' WHEN 8 THEN '08 agosto' WHEN 9 THEN '09 setembro' WHEN 10 THEN '10 outubro' WHEN 11 THEN '11 novembro' WHEN 12 THEN '12 dezembro' ELSE 'Sem data' END AS mes_ano,\n",
         "  coalesce(p.nome_pt, 'Sem país atribuído') AS pais, coalesce(p.continente, 'Sem país atribuído') AS continente, CASE WHEN e.aberto THEN 'Aberto' ELSE 'Fechado' END AS situacao,\n",
         "  coalesce(p.faixa_renda, 'Sem par no World Bank') AS faixa_renda, pop.populacao,\n",
@@ -88,7 +88,7 @@
         "       WHEN pop.populacao < 1e8 THEN '3. 10 a 100 milhões' WHEN pop.populacao IS NOT NULL THEN '4. Mais de 100 milhões'\n",
         "       ELSE '5. Sem população' END AS porte,\n",
         "  count(*) AS eventos\n",
-        "FROM ft03_final.gold.fato_evento e JOIN ft03_final.gold.dim_pais p USING (pais_ne_id) LEFT JOIN pop USING (pais_ne_id)\n",
+        "FROM gold.fato_evento e JOIN gold.dim_pais p USING (pais_ne_id) LEFT JOIN pop USING (pais_ne_id)\n",
         "GROUP BY ALL"
       ]
     },
@@ -100,7 +100,7 @@
         "  coalesce(p.nome_pt, 'Sem país atribuído') AS pais, coalesce(p.continente, 'Sem país atribuído') AS continente, CASE WHEN e.aberto THEN 'Aberto' ELSE 'Fechado' END AS situacao,\n",
         "  a.temp_max_evento_c - a.temp_max_antes_c AS dif_temp_max_c, a.chuva_evento_mm_dia - a.chuva_antes_mm_dia AS dif_chuva_mm_dia,\n",
         "  a.vento_evento_m_s - a.vento_antes_m_s AS dif_vento_m_s\n",
-        "FROM ft03_final.gold.agg_anomalia_clima_evento a JOIN ft03_final.gold.fato_evento e USING (evento_id) LEFT JOIN ft03_final.gold.dim_pais p ON p.pais_ne_id = e.pais_ne_id"
+        "FROM gold.agg_anomalia_clima_evento a JOIN gold.fato_evento e USING (evento_id) LEFT JOIN gold.dim_pais p ON p.pais_ne_id = e.pais_ne_id"
       ]
     },
     {
@@ -111,7 +111,7 @@
         "  coalesce(p.nome_pt, 'Sem país atribuído') AS pais, coalesce(p.continente, 'Sem país atribuído') AS continente, CASE WHEN e.aberto THEN 'Aberto' ELSE 'Fechado' END AS situacao, CASE WHEN e.duracao_dias <= 7 THEN '1. Até 7 dias' WHEN e.duracao_dias <= 30 THEN '2. 8 a 30 dias'\n",
         "    WHEN e.duracao_dias <= 365 THEN '3. 31 a 365 dias' ELSE '4. Mais de 1 ano' END AS faixa_duracao, date_format(e.data_inicio, 'dd/MM/yyyy') AS inicio,\n",
         "  max(ob.magnitude_valor) AS magnitude_max\n",
-        "FROM ft03_final.gold.fato_evento_observacao ob JOIN ft03_final.gold.fato_evento e USING (evento_id) LEFT JOIN ft03_final.gold.dim_pais p ON p.pais_ne_id = e.pais_ne_id\n",
+        "FROM gold.fato_evento_observacao ob JOIN gold.fato_evento e USING (evento_id) LEFT JOIN gold.dim_pais p ON p.pais_ne_id = e.pais_ne_id\n",
         "WHERE e.categoria_id = 'severeStorms' AND ob.magnitude_unidade = 'kts' AND ob.magnitude_valor IS NOT NULL\n",
         "GROUP BY ALL ORDER BY magnitude_max DESC"
       ]
@@ -124,7 +124,7 @@
         "  coalesce(p.nome_pt, 'Sem país atribuído') AS pais, coalesce(p.continente, 'Sem país atribuído') AS continente, CASE WHEN e.aberto THEN 'Aberto' ELSE 'Fechado' END AS situacao, CASE WHEN e.duracao_dias <= 7 THEN '1. Até 7 dias' WHEN e.duracao_dias <= 30 THEN '2. 8 a 30 dias'\n",
         "    WHEN e.duracao_dias <= 365 THEN '3. 31 a 365 dias' ELSE '4. Mais de 1 ano' END AS faixa_duracao, date_format(e.data_inicio, 'dd/MM/yyyy') AS inicio,\n",
         "  date_format(e.data_fechamento, 'dd/MM/yyyy') AS fechamento, e.duracao_dias\n",
-        "FROM ft03_final.gold.fato_evento e LEFT JOIN ft03_final.gold.dim_pais p USING (pais_ne_id) WHERE NOT e.aberto ORDER BY e.duracao_dias DESC"
+        "FROM gold.fato_evento e LEFT JOIN gold.dim_pais p USING (pais_ne_id) WHERE NOT e.aberto ORDER BY e.duracao_dias DESC"
       ]
     },
     {
@@ -134,7 +134,7 @@
         "SELECT regra, descricao, CASE WHEN status = 'ok' THEN 'ok' ELSE 'aviso' END AS status,\n",
         "  CASE WHEN critica THEN 'sim' ELSE 'não' END AS critica, violacoes,\n",
         "  CASE WHEN status = 'ok' THEN 1 ELSE 0 END AS ordem\n",
-        "FROM ft03_final.controle.validacoes WHERE executado_em = (SELECT max(executado_em) FROM ft03_final.controle.validacoes) ORDER BY ordem, regra"
+        "FROM controle.validacoes WHERE executado_em = (SELECT max(executado_em) FROM controle.validacoes) ORDER BY ordem, regra"
       ]
     },
     {
@@ -143,15 +143,15 @@
       "queryLines": [
         "SELECT count_if(status = 'ok') AS regras_ok, count(*) AS regras_total, count_if(status <> 'ok' AND NOT critica) AS avisos,\n",
         "  count_if(critica AND status <> 'ok') AS falhas_criticas,\n",
-        "  (SELECT count(DISTINCT lat_ponto, lon_ponto) FROM ft03_final.gold.fato_clima_ponto_dia) AS pontos_clima\n",
-        "FROM ft03_final.controle.validacoes WHERE executado_em = (SELECT max(executado_em) FROM ft03_final.controle.validacoes)"
+        "  (SELECT count(DISTINCT lat_ponto, lon_ponto) FROM gold.fato_clima_ponto_dia) AS pontos_clima\n",
+        "FROM controle.validacoes WHERE executado_em = (SELECT max(executado_em) FROM controle.validacoes)"
       ]
     },
     {
       "name": "ds_ultima_carga",
       "displayName": "Última carga",
       "queryLines": [
-        "SELECT date_format(max(registrado_em), 'dd/MM/yyyy HH:mm') AS ultima_carga FROM ft03_final.controle.execucoes"
+        "SELECT date_format(max(registrado_em), 'dd/MM/yyyy HH:mm') AS ultima_carga FROM controle.execucoes"
       ]
     }
   ],
@@ -169,7 +169,7 @@
               "lines": [
                 "## Onde e quando a natureza mais agiu?\n",
                 "\n",
-                "Fontes: NASA EONET, NASA POWER e World Bank · Gold `ft03_final` · filtros globais: categoria, ano, mês, país, continente, situação e período"
+                "Fontes: NASA EONET, NASA POWER e World Bank · camada Gold do ambiente · filtros globais: categoria, ano, mês, país, continente, situação e período"
               ]
             }
           },
@@ -786,7 +786,7 @@
               "lines": [
                 "## O que está aberto agora e há quanto tempo?\n",
                 "\n",
-                "Fontes: NASA EONET, NASA POWER e World Bank · Gold `ft03_final` · o filtro global Situação não age aqui (a página só tem abertos); clique numa barra ou ponto para filtrar"
+                "Fontes: NASA EONET, NASA POWER e World Bank · camada Gold do ambiente · o filtro global Situação não age aqui (a página só tem abertos); clique numa barra ou ponto para filtrar"
               ]
             }
           },
@@ -1406,7 +1406,7 @@
               "lines": [
                 "## Onde o impacto por habitante é maior?\n",
                 "\n",
-                "Fontes: NASA EONET, NASA POWER e World Bank · Gold `ft03_final` · eventos nos filtros ÷ população mais recente do World Bank, por milhão; eventos sem país ficam fora"
+                "Fontes: NASA EONET, NASA POWER e World Bank · camada Gold do ambiente · eventos nos filtros ÷ população mais recente do World Bank, por milhão; eventos sem país ficam fora"
               ]
             }
           },
@@ -1945,7 +1945,7 @@
               "lines": [
                 "## O tempo muda quando o evento acontece?\n",
                 "\n",
-                "Fontes: NASA EONET, NASA POWER e World Bank · Gold `ft03_final` · média nos dias do evento menos a média dos 30 dias antes, no mesmo ponto; comparação, não causa"
+                "Fontes: NASA EONET, NASA POWER e World Bank · camada Gold do ambiente · média nos dias do evento menos a média dos 30 dias antes, no mesmo ponto; comparação, não causa"
               ]
             }
           },
@@ -2330,7 +2330,7 @@
               "lines": [
                 "## Quais eventos foram mais fortes e mais longos?\n",
                 "\n",
-                "Fontes: NASA EONET, NASA POWER e World Bank · Gold `ft03_final` · magnitude em kts, como informado pela fonte; duração = fechamento menos início"
+                "Fontes: NASA EONET, NASA POWER e World Bank · camada Gold do ambiente · magnitude em kts, como informado pela fonte; duração = fechamento menos início"
               ]
             }
           },
@@ -2721,7 +2721,7 @@
               "lines": [
                 "## Posso confiar nestes números?\n",
                 "\n",
-                "Fontes: NASA EONET, NASA POWER e World Bank · Gold `ft03_final` · notebook `06_validacao`; os filtros globais não agem nesta página (regras não têm data nem país)"
+                "Fontes: NASA EONET, NASA POWER e World Bank · camada Gold do ambiente · notebook `06_validacao`; os filtros globais não agem nesta página (regras não têm data nem país)"
               ]
             }
           },

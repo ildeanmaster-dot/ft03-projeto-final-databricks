@@ -24,9 +24,11 @@ Grade de 12 colunas (`GRID_V1`), tema escuro próprio (`uiSettings.theme`), uma 
 Os rankings não usam mais LIMIT no SQL, porque o LIMIT cortava antes do filtro: as listas vêm ordenadas e o filtro age sobre todas as linhas. Os 13 datasets e as consultas de cada widget foram executados sem erro num Spark local com o esquema da Gold. Conferido no painel publicado em 13/12/2026: eventos por milhão recalculado depois do filtro (Continente = South America: Brasil 1.227 eventos ÷ 212,8 milhões = 5,77), busca por nome com regra "contém" (`filter-text-entry`), Mês do ano em ordem de janeiro a dezembro, tabela do Clima com o n (Enchentes 881, Incêndios 626). Eventos sem data de início aparecem como "Sem data" nos filtros de Ano e Mês.
 
 ## Publicação
+Desde 13/12/2026 o painel é publicado pela esteira de CI/CD: o recurso `dashboards` do bundle (`resources/painel_radar.yml`) lê `dashboards/radar_eventos_naturais.lvdash.json` e publica um painel por ambiente (dev, QA e prod, este com aprovação). Os datasets usam nomes de 2 níveis (`gold.tabela`, `controle.tabela`) e o catálogo vem do target (`dataset_catalog`: ft03_dev, ft03_qa, ft03_final). O arquivo é gerado por script; não editar o rascunho do painel na Git folder, porque o editor regrava o arquivo e o Pull dá conflito.
+
 1. Pull na Git folder.
-2. Rodar `notebooks/08a_painel_e_genie_executar`: cria ou atualiza o Genie Agent pela API (`/api/2.0/genie/spaces`) e publica o painel com o SQL warehouse do workspace e credencial embutida (`w.lakeview.publish`). Rodar de novo atualiza o mesmo agente (procura pelo título).
-3. No painel: Settings > General, Enable Genie ligado e Link existing Genie Agent com o link que o `08a` imprime. Publicar de novo.
+2. Rodar `notebooks/08a_painel_e_genie_executar`: cria ou atualiza o Genie Agent pela API (`/api/2.0/genie/spaces`). Rodar de novo atualiza o mesmo agente (procura pelo título). O painel só é publicado por aqui com o widget `publicar_painel` = `sim` no `08_painel_e_genie` (uso manual, fora da esteira).
+3. No painel publicado pelo bundle: Settings > General, Enable Genie ligado e Link existing Genie Agent com o link que o `08a` imprime.
 
 O `08_painel_e_genie` sozinho (widget `acao` = `mostrar`) só mostra o warehouse, o painel e a definição do agente.
 

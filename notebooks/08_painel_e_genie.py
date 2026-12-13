@@ -5,7 +5,7 @@
 # ///
 # MAGIC %md
 # MAGIC # 08 Painel AI/BI e Genie Agent (RF-18, opcional)
-# MAGIC **O que faz:** cria ou atualiza o Genie Agent do projeto (tabelas da Gold, instruções em português, perguntas de exemplo) e publica o painel `dashboards/radar_eventos_naturais` desta Git folder com o SQL warehouse do workspace.
+# MAGIC **O que faz:** cria ou atualiza o Genie Agent do projeto (tabelas da Gold, instruções em português, perguntas de exemplo). O painel é publicado pelo bundle (`resources/painel_radar.yml`, um por ambiente); a publicação pela Git folder só acontece com `publicar_painel` = `sim` (uso manual, fora da esteira).
 # MAGIC **Por quê:** o Git guarda o painel, mas não guarda o warehouse, a publicação nem o agente (docs.databricks.com, dashboards/automate/git-support); este notebook refaz essas partes sem cliques e sem caminho pessoal no repositório. Rodar de novo atualiza o mesmo agente (procura pelo título).
 # MAGIC **Resultado esperado:** com `acao` = `mostrar`, o warehouse, o painel e a definição do agente, sem mudar nada; com `criar_ou_atualizar`, os links do agente e do painel publicado. Depois, ligar o agente ao painel em Settings > General > Link existing Genie Agent (passo na interface, docs.databricks.com, dashboards/genie-spaces).
 
@@ -14,6 +14,8 @@
 # DBTITLE 1,Parâmetros (widgets)
 dbutils.widgets.text("catalogo", "ft03_final")  # catálogo das tabelas do agente
 dbutils.widgets.dropdown("acao", "mostrar", ["mostrar", "criar_ou_atualizar"])  # mostrar não muda nada no workspace
+dbutils.widgets.dropdown("publicar_painel", "nao", ["nao", "sim"])  # o painel é publicado pelo bundle; sim só para uso manual
+PUBLICAR_PAINEL = dbutils.widgets.get("publicar_painel") == "sim"  # padrão: não publica
 CATALOGO = dbutils.widgets.get("catalogo")  # lido uma vez
 ACAO = globals().get("ACAO_ESCOLHIDA") or dbutils.widgets.get("acao")  # o 08a fixa a ação antes do %run (OB-34); à mão, o widget
 TITULO_GENIE = "Radar de eventos naturais: pergunte aos dados"  # título usado para achar o agente em uma nova execução
@@ -37,7 +39,8 @@ for nome in ("radar_eventos_naturais.lvdash.json", "radar_eventos_naturais"):  #
         break
     except Exception as erro:  # nome não encontrado: tenta o próximo
         ultimo_erro = erro
-assert PAINEL, f"painel não encontrado em dashboards/ (faça o Pull da Git folder): {ultimo_erro}"
+if PUBLICAR_PAINEL:
+    assert PAINEL, f"painel não encontrado em dashboards/ (faça o Pull da Git folder): {ultimo_erro}"
 print("painel encontrado:", PAINEL)  # conferência
 
 # COMMAND ----------
@@ -91,9 +94,11 @@ if ACAO == "criar_ou_atualizar":
     else:
         GENIE_ID = w.api_client.do("POST", "/api/2.0/genie/spaces", body=corpo)["space_id"]  # cria na pasta padrão do usuário
         print("Genie Agent criado")
-    w.lakeview.publish(PAINEL, warehouse_id=WAREHOUSE_ID, embed_credentials=True)  # publica com a credencial de quem publica (Share data permission)
-    print("Painel publicado")
+    if PUBLICAR_PAINEL:  # padrão: quem publica o painel é o bundle
+        w.lakeview.publish(PAINEL, warehouse_id=WAREHOUSE_ID, embed_credentials=True)  # publica com a credencial de quem publica (Share data permission)
+        print("Painel publicado")
     print("Link do agente (colar em Settings > General > Link existing Genie Agent):", f"{host}/genie/rooms/{GENIE_ID}")
-    print("Painel publicado:", f"{host}/dashboardsv3/{PAINEL}/published")
+    if PUBLICAR_PAINEL:
+        print("Painel publicado:", f"{host}/dashboardsv3/{PAINEL}/published")
 else:
     print("Nada foi criado. Para criar, rode o 08a_painel_e_genie_executar.")

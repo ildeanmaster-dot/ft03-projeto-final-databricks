@@ -4,10 +4,10 @@
 # environment_version = "6"
 # ///
 # MAGIC %md
-# MAGIC # 08a Criar o Genie Agent e publicar o painel (rodar à mão)
+# MAGIC # 08a Criar ou atualizar o Genie Agent (rodar à mão)
 # MAGIC **O que faz:** fixa a ação `criar_ou_atualizar` e executa o `08_painel_e_genie`.
 # MAGIC **Por quê:** o widget guarda o último valor escolhido (OB-22, OB-34); fixar a ação aqui não depende do widget. Para só ver a definição, rode o `08_painel_e_genie` direto.
-# MAGIC **Resultado esperado:** `Genie Agent criado` (ou `atualizado`), `Painel publicado` e os dois links.
+# MAGIC **Resultado esperado:** `Genie Agent criado` (ou `atualizado`) e o link do agente. O painel não é publicado aqui: quem publica é o bundle (`resources/painel_radar.yml`).
 
 # COMMAND ----------
 
