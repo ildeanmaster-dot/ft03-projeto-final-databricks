@@ -1,0 +1,202 @@
+# Job do pipeline (antes criado pelo notebook 07_criar_job, agora legado). Serverless: nenhuma tarefa declara compute.
+# O mesmo arquivo serve aos 3 ambientes; o que muda vem das variáveis de cada target em databricks.yml.
+# ingestao_referencia e bronze_referencia entraram em 13/12/2026: num catálogo novo (dev) a Silver da referência falhava,
+# porque em ft03_final a referência tinha sido carregada à mão (01c). A ingestão é de carga única: se o arquivo já existe, não baixa de novo.
+resources:
+  jobs:
+    job_radar:
+      name: ft03_radar_eventos_naturais
+      description: "Projeto final FT03: Radar de eventos naturais. Landing, Bronze, Silver, Gold, funções para agentes, manutenção Delta e validação."
+      tags:
+        projeto: ft03_final
+      max_concurrent_runs: 1  # duas execuções juntas brigariam pela watermark
+      timeout_seconds: 7200
+      schedule:
+        quartz_cron_expression: "0 0 6 * * ?"
+        timezone_id: America/Sao_Paulo
+        pause_status: PAUSED  # despausar só em prod, quando decidido (cota diária da Free Edition)
+      tasks:
+        - task_key: setup
+          timeout_seconds: 3600
+          notebook_task:
+            notebook_path: ../notebooks/00_setup.sql
+            base_parameters:
+              catalogo: ${var.catalogo}
+        - task_key: ingestao_eonet
+          depends_on:
+            - task_key: setup
+          timeout_seconds: 3600
+          notebook_task:
+            notebook_path: ../notebooks/01_ingestao_api.py
+            base_parameters:
+              catalogo: ${var.catalogo}
+              fonte: eonet
+              modo_carga: incremental
+              data_inicio: "${var.data_inicio_eonet}"
+              data_fim: ""
+        - task_key: bronze_eonet
+          depends_on:
+            - task_key: ingestao_eonet
+          timeout_seconds: 3600
+          notebook_task:
+            notebook_path: ../notebooks/02_bronze.py
+            base_parameters:
+              catalogo: ${var.catalogo}
+              fonte: eonet
+        - task_key: silver_eonet
+          depends_on:
+            - task_key: bronze_eonet
+          timeout_seconds: 3600
+          notebook_task:
+            notebook_path: ../notebooks/03_silver_eonet.py
+            base_parameters:
+              catalogo: ${var.catalogo}
+              modo_carga: incremental
+        - task_key: ingestao_world_bank
+          depends_on:
+            - task_key: setup
+          timeout_seconds: 3600
+          notebook_task:
+            notebook_path: ../notebooks/01_ingestao_api.py
+            base_parameters:
+              catalogo: ${var.catalogo}
+              fonte: world_bank
+              modo_carga: incremental
+              data_inicio: ""
+              data_fim: ""
+        - task_key: bronze_world_bank
+          depends_on:
+            - task_key: ingestao_world_bank
+          timeout_seconds: 3600
+          notebook_task:
+            notebook_path: ../notebooks/02_bronze.py
+            base_parameters:
+              catalogo: ${var.catalogo}
+              fonte: world_bank
+        - task_key: silver_world_bank
+          depends_on:
+            - task_key: bronze_world_bank
+          timeout_seconds: 3600
+          notebook_task:
+            notebook_path: ../notebooks/03_silver_world_bank.py
+            base_parameters:
+              catalogo: ${var.catalogo}
+        - task_key: ingestao_referencia
+          depends_on:
+            - task_key: setup
+          timeout_seconds: 3600
+          notebook_task:
+            notebook_path: ../notebooks/01_ingestao_api.py
+            base_parameters:
+              catalogo: ${var.catalogo}
+              fonte: referencia
+              modo_carga: incremental
+              data_inicio: ""
+              data_fim: ""
+        - task_key: bronze_referencia
+          depends_on:
+            - task_key: ingestao_referencia
+          timeout_seconds: 3600
+          notebook_task:
+            notebook_path: ../notebooks/02_bronze.py
+            base_parameters:
+              catalogo: ${var.catalogo}
+              fonte: referencia
+        - task_key: silver_referencia
+          depends_on:
+            - task_key: bronze_referencia
+            - task_key: silver_world_bank
+          timeout_seconds: 3600
+          notebook_task:
+            notebook_path: ../notebooks/03_silver_referencia.py
+            base_parameters:
+              catalogo: ${var.catalogo}
+        - task_key: silver_ordem_poligonos
+          depends_on:
+            - task_key: silver_eonet
+            - task_key: silver_referencia
+          timeout_seconds: 3600
+          notebook_task:
+            notebook_path: ../notebooks/03_silver_ordem_poligonos.py
+            base_parameters:
+              catalogo: ${var.catalogo}
+        - task_key: silver_evento_pais
+          depends_on:
+            - task_key: silver_ordem_poligonos
+          timeout_seconds: 3600
+          notebook_task:
+            notebook_path: ../notebooks/03_silver_evento_pais.py
+            base_parameters:
+              catalogo: ${var.catalogo}
+              modo_carga: incremental
+        - task_key: silver_pontos_power
+          depends_on:
+            - task_key: silver_ordem_poligonos
+          timeout_seconds: 3600
+          notebook_task:
+            notebook_path: ../notebooks/03_silver_pontos_power.py
+            base_parameters:
+              catalogo: ${var.catalogo}
+        - task_key: ingestao_power
+          depends_on:
+            - task_key: silver_pontos_power
+          timeout_seconds: 3600
+          notebook_task:
+            notebook_path: ../notebooks/01_ingestao_api.py
+            base_parameters:
+              catalogo: ${var.catalogo}
+              fonte: power
+              max_pontos_power: "${var.max_pontos_power}"
+        - task_key: bronze_power
+          depends_on:
+            - task_key: ingestao_power
+          timeout_seconds: 3600
+          notebook_task:
+            notebook_path: ../notebooks/02_bronze.py
+            base_parameters:
+              catalogo: ${var.catalogo}
+              fonte: power
+        - task_key: silver_power
+          depends_on:
+            - task_key: bronze_power
+          timeout_seconds: 3600
+          notebook_task:
+            notebook_path: ../notebooks/03_silver_power.py
+            base_parameters:
+              catalogo: ${var.catalogo}
+        - task_key: gold
+          depends_on:
+            - task_key: silver_power
+            - task_key: silver_world_bank
+            - task_key: silver_evento_pais
+          timeout_seconds: 3600
+          notebook_task:
+            notebook_path: ../notebooks/04_gold.py
+            base_parameters:
+              catalogo: ${var.catalogo}
+        - task_key: funcoes_mcp
+          depends_on:
+            - task_key: gold
+          timeout_seconds: 3600
+          notebook_task:
+            notebook_path: ../notebooks/09_funcoes_mcp.py
+            base_parameters:
+              catalogo: ${var.catalogo}
+        - task_key: manutencao_delta
+          depends_on:
+            - task_key: gold
+          timeout_seconds: 3600
+          notebook_task:
+            notebook_path: ../notebooks/05_manutencao_delta.py
+            base_parameters:
+              catalogo: ${var.catalogo}
+              retencao_horas: "168"
+        - task_key: validacao
+          depends_on:
+            - task_key: manutencao_delta
+            - task_key: funcoes_mcp
+          timeout_seconds: 3600
+          notebook_task:
+            notebook_path: ../notebooks/06_validacao.py
+            base_parameters:
+              catalogo: ${var.catalogo}

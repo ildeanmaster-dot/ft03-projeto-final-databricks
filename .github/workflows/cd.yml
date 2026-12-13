@@ -1,0 +1,45 @@
+# CD: a cada push em main publica em QA, roda o Job de QA (o 06_validacao é o portão: se falhar, o Job falha)
+# e só depois da aprovação no Environment "prod" do GitHub publica em prod.
+# Segredos do repositório: DATABRICKS_HOST, DATABRICKS_TOKEN e BUNDLE_VAR_usuario_execucao (ver docs/05-operacao/cicd.md).
+name: CD
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:  # mudança só de documentação não publica nada
+      - "docs/**"
+      - "**.md"
+      - "evidencias/**"
+  workflow_dispatch:
+
+concurrency:
+  group: cd-databricks  # um deploy por vez (mesmo workspace)
+  cancel-in-progress: false
+
+env:
+  DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+  DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+  BUNDLE_VAR_usuario_execucao: ${{ secrets.BUNDLE_VAR_usuario_execucao }}
+
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: databricks/setup-cli@main
+      - run: databricks bundle validate -t qa
+      - run: databricks bundle deploy -t qa
+      - name: Rodar o Job de QA (portão)
+        run: databricks bundle run job_radar -t qa
+
+  prod:
+    runs-on: ubuntu-latest
+    needs: qa
+    environment: prod  # aprovação manual configurada no GitHub (Settings > Environments > prod > Required reviewers)
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: databricks/setup-cli@main
+      - run: databricks bundle validate -t prod
+      - run: databricks bundle deploy -t prod

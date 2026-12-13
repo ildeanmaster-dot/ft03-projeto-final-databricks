@@ -1,0 +1,68 @@
+# Bundle do projeto FT03 Radar de eventos naturais (Declarative Automation Bundles, antes Databricks Asset Bundles).
+# Um só workspace (Free Edition): os ambientes ficam separados por catálogo, pasta de deploy e nome do Job (ADR-013).
+# O endereço do workspace e o usuário não ficam aqui: vêm do perfil da CLI (no PC) ou dos segredos do GitHub.
+bundle:
+  name: ft03_radar
+
+include:
+  - resources/*.yml
+
+sync:
+  exclude:  # o Job só precisa de notebooks/ e src/
+    - dashboards/**
+    - docs/**
+    - evidencias/**
+    - tests/**
+    - _local/**
+
+variables:
+  catalogo:
+    description: Catálogo do ambiente (dev, qa ou prod)
+    default: ft03_dev
+  data_inicio_eonet:
+    description: Início da 1ª carga do EONET quando o catálogo ainda não tem watermark (vazio = carga inicial do config.py)
+    default: "2026-11-01"
+  max_pontos_power:
+    description: Pontos pedidos ao POWER por execução
+    default: "20"
+  usuario_execucao:
+    description: Usuário que executa o Job em prod (vem da CLI ou do segredo BUNDLE_VAR_usuario_execucao; nunca no repositório)
+    default: ""
+
+targets:
+  dev:
+    mode: development  # prefixo [dev seu_nome], agenda pausada, pasta do usuário
+    default: true
+    variables:
+      catalogo: ft03_dev
+
+  qa:
+    presets:
+      name_prefix: "[qa] "
+      trigger_pause_status: PAUSED
+      jobs_max_concurrent_runs: 1
+      tags:
+        ambiente: qa
+    workspace:
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/qa
+    variables:
+      catalogo: ft03_qa
+
+  prod:
+    mode: production  # exige run_as e permissions sem service principal; confere a branch
+    git:
+      branch: main
+    workspace:
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/prod
+    run_as:
+      user_name: ${var.usuario_execucao}
+    permissions:
+      - level: CAN_MANAGE
+        user_name: ${var.usuario_execucao}
+    presets:
+      tags:
+        ambiente: prod
+    variables:
+      catalogo: ft03_final  # o catálogo atual vira prod: painel, Genie e apresentação continuam funcionando
+      data_inicio_eonet: ""
+      max_pontos_power: "200"

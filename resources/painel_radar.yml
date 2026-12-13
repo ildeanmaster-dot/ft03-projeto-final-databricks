@@ -1,0 +1,19 @@
+# Painel AI/BI publicado pelo bundle (antes pelo notebook 08a, que agora só cuida do Genie).
+# Os datasets usam nomes de 2 níveis (gold.tabela); o catálogo de cada ambiente vem de dataset_catalog.
+# Em prod o painel existente é vinculado com bundle deployment bind, para manter o mesmo id e link.
+resources:
+  dashboards:
+    painel_radar:
+      display_name: "radar_eventos_naturais"
+      file_path: ../dashboards/radar_eventos_naturais.lvdash.json
+      warehouse_id: ${var.warehouse_id}
+      dataset_catalog: ${var.catalogo}
+      embed_credentials: true  # publica com a credencial de quem publica, como o 08a fazia (Genie com Key Insights; leitor sem SELECT na Gold vê os dados)
+
+targets:
+  prod:
+    resources:
+      dashboards:
+        painel_radar:
+          # Pasta onde o painel de prod já está; mudar a pasta faria o bundle recriar o painel (id e link novos).
+          parent_path: /Users/${workspace.current_user.userName}/ft03-projeto-final-databricks/dashboards
