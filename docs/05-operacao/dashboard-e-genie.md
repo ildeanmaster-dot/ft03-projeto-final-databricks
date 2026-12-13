@@ -21,7 +21,7 @@ Grade de 12 colunas (`GRID_V1`), tema escuro próprio (`uiSettings.theme`), uma 
 | Qualidade dos dados | posso confiar nestes números | status, regra crítica | 4 contadores e regras da última execução do `06_validacao` |
 | Detalhe da categoria | lista exata para investigar | categoria, fonte, busca por nome | eventos por fonte (um evento com duas fontes aparece em duas linhas) |
 
-Os rankings não usam mais LIMIT no SQL, porque o LIMIT cortava antes do filtro: as listas vêm ordenadas e o filtro age sobre todas as linhas. Os 13 datasets e as consultas de cada widget foram executados sem erro num Spark local com o esquema da Gold. A validar na tela: a razão eventos por milhão no widget, a busca por nome (`filter-text-entry`) e a ordem do Mês do ano.
+Os rankings não usam mais LIMIT no SQL, porque o LIMIT cortava antes do filtro: as listas vêm ordenadas e o filtro age sobre todas as linhas. Os 13 datasets e as consultas de cada widget foram executados sem erro num Spark local com o esquema da Gold. Conferido no painel publicado em 13/12/2026: eventos por milhão recalculado depois do filtro (Continente = South America: Brasil 1.227 eventos ÷ 212,8 milhões = 5,77), busca por nome com regra "contém" (`filter-text-entry`), Mês do ano em ordem de janeiro a dezembro, tabela do Clima com o n (Enchentes 881, Incêndios 626). Eventos sem data de início aparecem como "Sem data" nos filtros de Ano e Mês.
 
 ## Publicação
 1. Pull na Git folder.

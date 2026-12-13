@@ -4,7 +4,7 @@
       "name": "ds_eventos",
       "displayName": "Eventos (base): um por linha",
       "queryLines": [
-        "SELECT e.evento_id, e.titulo AS evento, CASE e.categoria_id WHEN 'wildfires' THEN 'Incêndios' WHEN 'severeStorms' THEN 'Tempestades' WHEN 'floods' THEN 'Enchentes' WHEN 'volcanoes' THEN 'Vulcões' WHEN 'seaLakeIce' THEN 'Gelo marinho e lacustre' ELSE e.categoria_id END AS categoria, e.data_inicio, CAST(year(e.data_inicio) AS STRING) AS ano, CASE month(e.data_inicio) WHEN 1 THEN '01 janeiro' WHEN 2 THEN '02 fevereiro' WHEN 3 THEN '03 março' WHEN 4 THEN '04 abril' WHEN 5 THEN '05 maio' WHEN 6 THEN '06 junho' WHEN 7 THEN '07 julho' WHEN 8 THEN '08 agosto' WHEN 9 THEN '09 setembro' WHEN 10 THEN '10 outubro' WHEN 11 THEN '11 novembro' WHEN 12 THEN '12 dezembro' END AS mes_ano,\n",
+        "SELECT e.evento_id, e.titulo AS evento, CASE e.categoria_id WHEN 'wildfires' THEN 'Incêndios' WHEN 'severeStorms' THEN 'Tempestades' WHEN 'floods' THEN 'Enchentes' WHEN 'volcanoes' THEN 'Vulcões' WHEN 'seaLakeIce' THEN 'Gelo marinho e lacustre' ELSE e.categoria_id END AS categoria, e.data_inicio, coalesce(CAST(year(e.data_inicio) AS STRING), 'Sem data') AS ano, CASE month(e.data_inicio) WHEN 1 THEN '01 janeiro' WHEN 2 THEN '02 fevereiro' WHEN 3 THEN '03 março' WHEN 4 THEN '04 abril' WHEN 5 THEN '05 maio' WHEN 6 THEN '06 junho' WHEN 7 THEN '07 julho' WHEN 8 THEN '08 agosto' WHEN 9 THEN '09 setembro' WHEN 10 THEN '10 outubro' WHEN 11 THEN '11 novembro' WHEN 12 THEN '12 dezembro' ELSE 'Sem data' END AS mes_ano,\n",
         "  coalesce(p.nome_pt, 'Sem país atribuído') AS pais, coalesce(p.continente, 'Sem país atribuído') AS continente, CASE WHEN e.aberto THEN 'Aberto' ELSE 'Fechado' END AS situacao, e.data_ultima_observacao,\n",
         "  CAST(e.aberto AS INT) AS aberto, CASE WHEN NOT e.aberto THEN e.duracao_dias END AS duracao_fechado, CASE WHEN e.duracao_dias <= 7 THEN '1. Até 7 dias' WHEN e.duracao_dias <= 30 THEN '2. 8 a 30 dias'\n",
         "    WHEN e.duracao_dias <= 365 THEN '3. 31 a 365 dias' ELSE '4. Mais de 1 ano' END AS faixa_duracao,\n",
@@ -20,7 +20,7 @@
       "name": "ds_inicio_2025",
       "displayName": "Eventos iniciados desde 2025 (área mensal)",
       "queryLines": [
-        "SELECT e.evento_id, CASE e.categoria_id WHEN 'wildfires' THEN 'Incêndios' WHEN 'severeStorms' THEN 'Tempestades' WHEN 'floods' THEN 'Enchentes' WHEN 'volcanoes' THEN 'Vulcões' WHEN 'seaLakeIce' THEN 'Gelo marinho e lacustre' ELSE e.categoria_id END AS categoria, e.data_inicio, CAST(year(e.data_inicio) AS STRING) AS ano, CASE month(e.data_inicio) WHEN 1 THEN '01 janeiro' WHEN 2 THEN '02 fevereiro' WHEN 3 THEN '03 março' WHEN 4 THEN '04 abril' WHEN 5 THEN '05 maio' WHEN 6 THEN '06 junho' WHEN 7 THEN '07 julho' WHEN 8 THEN '08 agosto' WHEN 9 THEN '09 setembro' WHEN 10 THEN '10 outubro' WHEN 11 THEN '11 novembro' WHEN 12 THEN '12 dezembro' END AS mes_ano,\n",
+        "SELECT e.evento_id, CASE e.categoria_id WHEN 'wildfires' THEN 'Incêndios' WHEN 'severeStorms' THEN 'Tempestades' WHEN 'floods' THEN 'Enchentes' WHEN 'volcanoes' THEN 'Vulcões' WHEN 'seaLakeIce' THEN 'Gelo marinho e lacustre' ELSE e.categoria_id END AS categoria, e.data_inicio, coalesce(CAST(year(e.data_inicio) AS STRING), 'Sem data') AS ano, CASE month(e.data_inicio) WHEN 1 THEN '01 janeiro' WHEN 2 THEN '02 fevereiro' WHEN 3 THEN '03 março' WHEN 4 THEN '04 abril' WHEN 5 THEN '05 maio' WHEN 6 THEN '06 junho' WHEN 7 THEN '07 julho' WHEN 8 THEN '08 agosto' WHEN 9 THEN '09 setembro' WHEN 10 THEN '10 outubro' WHEN 11 THEN '11 novembro' WHEN 12 THEN '12 dezembro' ELSE 'Sem data' END AS mes_ano,\n",
         "  coalesce(p.nome_pt, 'Sem país atribuído') AS pais, coalesce(p.continente, 'Sem país atribuído') AS continente, CASE WHEN e.aberto THEN 'Aberto' ELSE 'Fechado' END AS situacao\n",
         "FROM ft03_final.gold.fato_evento e LEFT JOIN ft03_final.gold.dim_pais p USING (pais_ne_id) WHERE e.data_inicio >= DATE'2025-01-01'"
       ]
@@ -29,7 +29,7 @@
       "name": "ds_abertos",
       "displayName": "Eventos abertos",
       "queryLines": [
-        "SELECT e.evento_id, e.titulo AS evento, CASE e.categoria_id WHEN 'wildfires' THEN 'Incêndios' WHEN 'severeStorms' THEN 'Tempestades' WHEN 'floods' THEN 'Enchentes' WHEN 'volcanoes' THEN 'Vulcões' WHEN 'seaLakeIce' THEN 'Gelo marinho e lacustre' ELSE e.categoria_id END AS categoria, e.data_inicio, CAST(year(e.data_inicio) AS STRING) AS ano, CASE month(e.data_inicio) WHEN 1 THEN '01 janeiro' WHEN 2 THEN '02 fevereiro' WHEN 3 THEN '03 março' WHEN 4 THEN '04 abril' WHEN 5 THEN '05 maio' WHEN 6 THEN '06 junho' WHEN 7 THEN '07 julho' WHEN 8 THEN '08 agosto' WHEN 9 THEN '09 setembro' WHEN 10 THEN '10 outubro' WHEN 11 THEN '11 novembro' WHEN 12 THEN '12 dezembro' END AS mes_ano,\n",
+        "SELECT e.evento_id, e.titulo AS evento, CASE e.categoria_id WHEN 'wildfires' THEN 'Incêndios' WHEN 'severeStorms' THEN 'Tempestades' WHEN 'floods' THEN 'Enchentes' WHEN 'volcanoes' THEN 'Vulcões' WHEN 'seaLakeIce' THEN 'Gelo marinho e lacustre' ELSE e.categoria_id END AS categoria, e.data_inicio, coalesce(CAST(year(e.data_inicio) AS STRING), 'Sem data') AS ano, CASE month(e.data_inicio) WHEN 1 THEN '01 janeiro' WHEN 2 THEN '02 fevereiro' WHEN 3 THEN '03 março' WHEN 4 THEN '04 abril' WHEN 5 THEN '05 maio' WHEN 6 THEN '06 junho' WHEN 7 THEN '07 julho' WHEN 8 THEN '08 agosto' WHEN 9 THEN '09 setembro' WHEN 10 THEN '10 outubro' WHEN 11 THEN '11 novembro' WHEN 12 THEN '12 dezembro' ELSE 'Sem data' END AS mes_ano,\n",
         "  coalesce(p.nome_pt, 'Sem país atribuído') AS pais, coalesce(p.continente, 'Sem país atribuído') AS continente, o.latitude, o.longitude, e.duracao_dias AS dias_aberto,\n",
         "  CASE WHEN e.data_ultima_observacao >= current_date() - INTERVAL 30 DAYS THEN 1 ELSE 0 END AS obs_30_dias,\n",
         "  CASE WHEN e.data_ultima_observacao >= current_date() - INTERVAL 30 DAYS THEN 'Sim' ELSE 'Não' END AS observado_30d,\n",
@@ -47,7 +47,7 @@
       "name": "ds_observacoes",
       "displayName": "Observações dos eventos",
       "queryLines": [
-        "SELECT ob.geometria_id, CASE e.categoria_id WHEN 'wildfires' THEN 'Incêndios' WHEN 'severeStorms' THEN 'Tempestades' WHEN 'floods' THEN 'Enchentes' WHEN 'volcanoes' THEN 'Vulcões' WHEN 'seaLakeIce' THEN 'Gelo marinho e lacustre' ELSE e.categoria_id END AS categoria, e.data_inicio, CAST(year(e.data_inicio) AS STRING) AS ano, CASE month(e.data_inicio) WHEN 1 THEN '01 janeiro' WHEN 2 THEN '02 fevereiro' WHEN 3 THEN '03 março' WHEN 4 THEN '04 abril' WHEN 5 THEN '05 maio' WHEN 6 THEN '06 junho' WHEN 7 THEN '07 julho' WHEN 8 THEN '08 agosto' WHEN 9 THEN '09 setembro' WHEN 10 THEN '10 outubro' WHEN 11 THEN '11 novembro' WHEN 12 THEN '12 dezembro' END AS mes_ano,\n",
+        "SELECT ob.geometria_id, CASE e.categoria_id WHEN 'wildfires' THEN 'Incêndios' WHEN 'severeStorms' THEN 'Tempestades' WHEN 'floods' THEN 'Enchentes' WHEN 'volcanoes' THEN 'Vulcões' WHEN 'seaLakeIce' THEN 'Gelo marinho e lacustre' ELSE e.categoria_id END AS categoria, e.data_inicio, coalesce(CAST(year(e.data_inicio) AS STRING), 'Sem data') AS ano, CASE month(e.data_inicio) WHEN 1 THEN '01 janeiro' WHEN 2 THEN '02 fevereiro' WHEN 3 THEN '03 março' WHEN 4 THEN '04 abril' WHEN 5 THEN '05 maio' WHEN 6 THEN '06 junho' WHEN 7 THEN '07 julho' WHEN 8 THEN '08 agosto' WHEN 9 THEN '09 setembro' WHEN 10 THEN '10 outubro' WHEN 11 THEN '11 novembro' WHEN 12 THEN '12 dezembro' ELSE 'Sem data' END AS mes_ano,\n",
         "  coalesce(p.nome_pt, 'Sem país atribuído') AS pais, coalesce(p.continente, 'Sem país atribuído') AS continente, CASE WHEN e.aberto THEN 'Aberto' ELSE 'Fechado' END AS situacao\n",
         "FROM ft03_final.gold.fato_evento_observacao ob JOIN ft03_final.gold.fato_evento e USING (evento_id) LEFT JOIN ft03_final.gold.dim_pais p ON p.pais_ne_id = e.pais_ne_id"
       ]
@@ -56,7 +56,7 @@
       "name": "ds_mapa_12m",
       "displayName": "Primeira observação, últimos 12 meses",
       "queryLines": [
-        "SELECT e.evento_id, CASE e.categoria_id WHEN 'wildfires' THEN 'Incêndios' WHEN 'severeStorms' THEN 'Tempestades' WHEN 'floods' THEN 'Enchentes' WHEN 'volcanoes' THEN 'Vulcões' WHEN 'seaLakeIce' THEN 'Gelo marinho e lacustre' ELSE e.categoria_id END AS categoria, e.data_inicio, CAST(year(e.data_inicio) AS STRING) AS ano, CASE month(e.data_inicio) WHEN 1 THEN '01 janeiro' WHEN 2 THEN '02 fevereiro' WHEN 3 THEN '03 março' WHEN 4 THEN '04 abril' WHEN 5 THEN '05 maio' WHEN 6 THEN '06 junho' WHEN 7 THEN '07 julho' WHEN 8 THEN '08 agosto' WHEN 9 THEN '09 setembro' WHEN 10 THEN '10 outubro' WHEN 11 THEN '11 novembro' WHEN 12 THEN '12 dezembro' END AS mes_ano,\n",
+        "SELECT e.evento_id, CASE e.categoria_id WHEN 'wildfires' THEN 'Incêndios' WHEN 'severeStorms' THEN 'Tempestades' WHEN 'floods' THEN 'Enchentes' WHEN 'volcanoes' THEN 'Vulcões' WHEN 'seaLakeIce' THEN 'Gelo marinho e lacustre' ELSE e.categoria_id END AS categoria, e.data_inicio, coalesce(CAST(year(e.data_inicio) AS STRING), 'Sem data') AS ano, CASE month(e.data_inicio) WHEN 1 THEN '01 janeiro' WHEN 2 THEN '02 fevereiro' WHEN 3 THEN '03 março' WHEN 4 THEN '04 abril' WHEN 5 THEN '05 maio' WHEN 6 THEN '06 junho' WHEN 7 THEN '07 julho' WHEN 8 THEN '08 agosto' WHEN 9 THEN '09 setembro' WHEN 10 THEN '10 outubro' WHEN 11 THEN '11 novembro' WHEN 12 THEN '12 dezembro' ELSE 'Sem data' END AS mes_ano,\n",
         "  coalesce(p.nome_pt, 'Sem país atribuído') AS pais, coalesce(p.continente, 'Sem país atribuído') AS continente, CASE WHEN e.aberto THEN 'Aberto' ELSE 'Fechado' END AS situacao, o.latitude, o.longitude\n",
         "FROM ft03_final.gold.fato_evento e LEFT JOIN ft03_final.gold.dim_pais p USING (pais_ne_id) JOIN (SELECT evento_id, min_by(latitude, data) AS latitude, min_by(longitude, data) AS longitude\n",
         "   FROM ft03_final.gold.fato_evento_observacao GROUP BY evento_id) o USING (evento_id)\n",
@@ -67,7 +67,7 @@
       "name": "ds_fontes",
       "displayName": "Eventos por fonte",
       "queryLines": [
-        "SELECT f.titulo AS fonte, e.evento_id, e.titulo AS evento, CASE e.categoria_id WHEN 'wildfires' THEN 'Incêndios' WHEN 'severeStorms' THEN 'Tempestades' WHEN 'floods' THEN 'Enchentes' WHEN 'volcanoes' THEN 'Vulcões' WHEN 'seaLakeIce' THEN 'Gelo marinho e lacustre' ELSE e.categoria_id END AS categoria, e.data_inicio, CAST(year(e.data_inicio) AS STRING) AS ano, CASE month(e.data_inicio) WHEN 1 THEN '01 janeiro' WHEN 2 THEN '02 fevereiro' WHEN 3 THEN '03 março' WHEN 4 THEN '04 abril' WHEN 5 THEN '05 maio' WHEN 6 THEN '06 junho' WHEN 7 THEN '07 julho' WHEN 8 THEN '08 agosto' WHEN 9 THEN '09 setembro' WHEN 10 THEN '10 outubro' WHEN 11 THEN '11 novembro' WHEN 12 THEN '12 dezembro' END AS mes_ano,\n",
+        "SELECT f.titulo AS fonte, e.evento_id, e.titulo AS evento, CASE e.categoria_id WHEN 'wildfires' THEN 'Incêndios' WHEN 'severeStorms' THEN 'Tempestades' WHEN 'floods' THEN 'Enchentes' WHEN 'volcanoes' THEN 'Vulcões' WHEN 'seaLakeIce' THEN 'Gelo marinho e lacustre' ELSE e.categoria_id END AS categoria, e.data_inicio, coalesce(CAST(year(e.data_inicio) AS STRING), 'Sem data') AS ano, CASE month(e.data_inicio) WHEN 1 THEN '01 janeiro' WHEN 2 THEN '02 fevereiro' WHEN 3 THEN '03 março' WHEN 4 THEN '04 abril' WHEN 5 THEN '05 maio' WHEN 6 THEN '06 junho' WHEN 7 THEN '07 julho' WHEN 8 THEN '08 agosto' WHEN 9 THEN '09 setembro' WHEN 10 THEN '10 outubro' WHEN 11 THEN '11 novembro' WHEN 12 THEN '12 dezembro' ELSE 'Sem data' END AS mes_ano,\n",
         "  coalesce(p.nome_pt, 'Sem país atribuído') AS pais, coalesce(p.continente, 'Sem país atribuído') AS continente, CASE WHEN e.aberto THEN 'Aberto' ELSE 'Fechado' END AS situacao,\n",
         "  date_format(e.data_inicio, 'dd/MM/yyyy') AS inicio, date_format(e.data_fechamento, 'dd/MM/yyyy') AS fechamento,\n",
         "  e.duracao_dias, e.qtd_geometrias AS observacoes\n",
@@ -81,7 +81,7 @@
       "queryLines": [
         "WITH pop AS (SELECT pais_ne_id, max_by(populacao, ano_populacao) AS populacao, max(faixa_renda) AS faixa_renda\n",
         "             FROM ft03_final.gold.agg_eventos_pais_ano WHERE populacao IS NOT NULL GROUP BY pais_ne_id)\n",
-        "SELECT p.nome AS pais_en, CASE e.categoria_id WHEN 'wildfires' THEN 'Incêndios' WHEN 'severeStorms' THEN 'Tempestades' WHEN 'floods' THEN 'Enchentes' WHEN 'volcanoes' THEN 'Vulcões' WHEN 'seaLakeIce' THEN 'Gelo marinho e lacustre' ELSE e.categoria_id END AS categoria, CAST(DATE_TRUNC('MONTH', e.data_inicio) AS DATE) AS data_inicio, CAST(year(e.data_inicio) AS STRING) AS ano, CASE month(e.data_inicio) WHEN 1 THEN '01 janeiro' WHEN 2 THEN '02 fevereiro' WHEN 3 THEN '03 março' WHEN 4 THEN '04 abril' WHEN 5 THEN '05 maio' WHEN 6 THEN '06 junho' WHEN 7 THEN '07 julho' WHEN 8 THEN '08 agosto' WHEN 9 THEN '09 setembro' WHEN 10 THEN '10 outubro' WHEN 11 THEN '11 novembro' WHEN 12 THEN '12 dezembro' END AS mes_ano,\n",
+        "SELECT p.nome AS pais_en, CASE e.categoria_id WHEN 'wildfires' THEN 'Incêndios' WHEN 'severeStorms' THEN 'Tempestades' WHEN 'floods' THEN 'Enchentes' WHEN 'volcanoes' THEN 'Vulcões' WHEN 'seaLakeIce' THEN 'Gelo marinho e lacustre' ELSE e.categoria_id END AS categoria, e.data_inicio, coalesce(CAST(year(e.data_inicio) AS STRING), 'Sem data') AS ano, CASE month(e.data_inicio) WHEN 1 THEN '01 janeiro' WHEN 2 THEN '02 fevereiro' WHEN 3 THEN '03 março' WHEN 4 THEN '04 abril' WHEN 5 THEN '05 maio' WHEN 6 THEN '06 junho' WHEN 7 THEN '07 julho' WHEN 8 THEN '08 agosto' WHEN 9 THEN '09 setembro' WHEN 10 THEN '10 outubro' WHEN 11 THEN '11 novembro' WHEN 12 THEN '12 dezembro' ELSE 'Sem data' END AS mes_ano,\n",
         "  coalesce(p.nome_pt, 'Sem país atribuído') AS pais, coalesce(p.continente, 'Sem país atribuído') AS continente, CASE WHEN e.aberto THEN 'Aberto' ELSE 'Fechado' END AS situacao,\n",
         "  coalesce(p.faixa_renda, 'Sem par no World Bank') AS faixa_renda, pop.populacao,\n",
         "  CASE WHEN pop.populacao < 1e6 THEN '1. Menos de 1 milhão' WHEN pop.populacao < 1e7 THEN '2. 1 a 10 milhões'\n",
@@ -96,7 +96,7 @@
       "name": "ds_clima",
       "displayName": "Clima no evento contra 30 dias antes (1 linha por evento com clima)",
       "queryLines": [
-        "SELECT a.evento_id, CASE e.categoria_id WHEN 'wildfires' THEN 'Incêndios' WHEN 'severeStorms' THEN 'Tempestades' WHEN 'floods' THEN 'Enchentes' WHEN 'volcanoes' THEN 'Vulcões' WHEN 'seaLakeIce' THEN 'Gelo marinho e lacustre' ELSE e.categoria_id END AS categoria, e.data_inicio, CAST(year(e.data_inicio) AS STRING) AS ano, CASE month(e.data_inicio) WHEN 1 THEN '01 janeiro' WHEN 2 THEN '02 fevereiro' WHEN 3 THEN '03 março' WHEN 4 THEN '04 abril' WHEN 5 THEN '05 maio' WHEN 6 THEN '06 junho' WHEN 7 THEN '07 julho' WHEN 8 THEN '08 agosto' WHEN 9 THEN '09 setembro' WHEN 10 THEN '10 outubro' WHEN 11 THEN '11 novembro' WHEN 12 THEN '12 dezembro' END AS mes_ano,\n",
+        "SELECT a.evento_id, CASE e.categoria_id WHEN 'wildfires' THEN 'Incêndios' WHEN 'severeStorms' THEN 'Tempestades' WHEN 'floods' THEN 'Enchentes' WHEN 'volcanoes' THEN 'Vulcões' WHEN 'seaLakeIce' THEN 'Gelo marinho e lacustre' ELSE e.categoria_id END AS categoria, e.data_inicio, coalesce(CAST(year(e.data_inicio) AS STRING), 'Sem data') AS ano, CASE month(e.data_inicio) WHEN 1 THEN '01 janeiro' WHEN 2 THEN '02 fevereiro' WHEN 3 THEN '03 março' WHEN 4 THEN '04 abril' WHEN 5 THEN '05 maio' WHEN 6 THEN '06 junho' WHEN 7 THEN '07 julho' WHEN 8 THEN '08 agosto' WHEN 9 THEN '09 setembro' WHEN 10 THEN '10 outubro' WHEN 11 THEN '11 novembro' WHEN 12 THEN '12 dezembro' ELSE 'Sem data' END AS mes_ano,\n",
         "  coalesce(p.nome_pt, 'Sem país atribuído') AS pais, coalesce(p.continente, 'Sem país atribuído') AS continente, CASE WHEN e.aberto THEN 'Aberto' ELSE 'Fechado' END AS situacao,\n",
         "  a.temp_max_evento_c - a.temp_max_antes_c AS dif_temp_max_c, a.chuva_evento_mm_dia - a.chuva_antes_mm_dia AS dif_chuva_mm_dia,\n",
         "  a.vento_evento_m_s - a.vento_antes_m_s AS dif_vento_m_s\n",
@@ -107,7 +107,7 @@
       "name": "ds_tempestades",
       "displayName": "Tempestades por magnitude (kts), maior primeiro",
       "queryLines": [
-        "SELECT e.titulo AS tempestade, CASE e.categoria_id WHEN 'wildfires' THEN 'Incêndios' WHEN 'severeStorms' THEN 'Tempestades' WHEN 'floods' THEN 'Enchentes' WHEN 'volcanoes' THEN 'Vulcões' WHEN 'seaLakeIce' THEN 'Gelo marinho e lacustre' ELSE e.categoria_id END AS categoria, e.data_inicio, CAST(year(e.data_inicio) AS STRING) AS ano, CASE month(e.data_inicio) WHEN 1 THEN '01 janeiro' WHEN 2 THEN '02 fevereiro' WHEN 3 THEN '03 março' WHEN 4 THEN '04 abril' WHEN 5 THEN '05 maio' WHEN 6 THEN '06 junho' WHEN 7 THEN '07 julho' WHEN 8 THEN '08 agosto' WHEN 9 THEN '09 setembro' WHEN 10 THEN '10 outubro' WHEN 11 THEN '11 novembro' WHEN 12 THEN '12 dezembro' END AS mes_ano,\n",
+        "SELECT e.titulo AS tempestade, CASE e.categoria_id WHEN 'wildfires' THEN 'Incêndios' WHEN 'severeStorms' THEN 'Tempestades' WHEN 'floods' THEN 'Enchentes' WHEN 'volcanoes' THEN 'Vulcões' WHEN 'seaLakeIce' THEN 'Gelo marinho e lacustre' ELSE e.categoria_id END AS categoria, e.data_inicio, coalesce(CAST(year(e.data_inicio) AS STRING), 'Sem data') AS ano, CASE month(e.data_inicio) WHEN 1 THEN '01 janeiro' WHEN 2 THEN '02 fevereiro' WHEN 3 THEN '03 março' WHEN 4 THEN '04 abril' WHEN 5 THEN '05 maio' WHEN 6 THEN '06 junho' WHEN 7 THEN '07 julho' WHEN 8 THEN '08 agosto' WHEN 9 THEN '09 setembro' WHEN 10 THEN '10 outubro' WHEN 11 THEN '11 novembro' WHEN 12 THEN '12 dezembro' ELSE 'Sem data' END AS mes_ano,\n",
         "  coalesce(p.nome_pt, 'Sem país atribuído') AS pais, coalesce(p.continente, 'Sem país atribuído') AS continente, CASE WHEN e.aberto THEN 'Aberto' ELSE 'Fechado' END AS situacao, CASE WHEN e.duracao_dias <= 7 THEN '1. Até 7 dias' WHEN e.duracao_dias <= 30 THEN '2. 8 a 30 dias'\n",
         "    WHEN e.duracao_dias <= 365 THEN '3. 31 a 365 dias' ELSE '4. Mais de 1 ano' END AS faixa_duracao, date_format(e.data_inicio, 'dd/MM/yyyy') AS inicio,\n",
         "  max(ob.magnitude_valor) AS magnitude_max\n",
@@ -120,7 +120,7 @@
       "name": "ds_longos",
       "displayName": "Eventos fechados, do mais longo ao mais curto",
       "queryLines": [
-        "SELECT e.titulo AS evento, CASE e.categoria_id WHEN 'wildfires' THEN 'Incêndios' WHEN 'severeStorms' THEN 'Tempestades' WHEN 'floods' THEN 'Enchentes' WHEN 'volcanoes' THEN 'Vulcões' WHEN 'seaLakeIce' THEN 'Gelo marinho e lacustre' ELSE e.categoria_id END AS categoria, e.data_inicio, CAST(year(e.data_inicio) AS STRING) AS ano, CASE month(e.data_inicio) WHEN 1 THEN '01 janeiro' WHEN 2 THEN '02 fevereiro' WHEN 3 THEN '03 março' WHEN 4 THEN '04 abril' WHEN 5 THEN '05 maio' WHEN 6 THEN '06 junho' WHEN 7 THEN '07 julho' WHEN 8 THEN '08 agosto' WHEN 9 THEN '09 setembro' WHEN 10 THEN '10 outubro' WHEN 11 THEN '11 novembro' WHEN 12 THEN '12 dezembro' END AS mes_ano,\n",
+        "SELECT e.titulo AS evento, CASE e.categoria_id WHEN 'wildfires' THEN 'Incêndios' WHEN 'severeStorms' THEN 'Tempestades' WHEN 'floods' THEN 'Enchentes' WHEN 'volcanoes' THEN 'Vulcões' WHEN 'seaLakeIce' THEN 'Gelo marinho e lacustre' ELSE e.categoria_id END AS categoria, e.data_inicio, coalesce(CAST(year(e.data_inicio) AS STRING), 'Sem data') AS ano, CASE month(e.data_inicio) WHEN 1 THEN '01 janeiro' WHEN 2 THEN '02 fevereiro' WHEN 3 THEN '03 março' WHEN 4 THEN '04 abril' WHEN 5 THEN '05 maio' WHEN 6 THEN '06 junho' WHEN 7 THEN '07 julho' WHEN 8 THEN '08 agosto' WHEN 9 THEN '09 setembro' WHEN 10 THEN '10 outubro' WHEN 11 THEN '11 novembro' WHEN 12 THEN '12 dezembro' ELSE 'Sem data' END AS mes_ano,\n",
         "  coalesce(p.nome_pt, 'Sem país atribuído') AS pais, coalesce(p.continente, 'Sem país atribuído') AS continente, CASE WHEN e.aberto THEN 'Aberto' ELSE 'Fechado' END AS situacao, CASE WHEN e.duracao_dias <= 7 THEN '1. Até 7 dias' WHEN e.duracao_dias <= 30 THEN '2. 8 a 30 dias'\n",
         "    WHEN e.duracao_dias <= 365 THEN '3. 31 a 365 dias' ELSE '4. Mais de 1 ano' END AS faixa_duracao, date_format(e.data_inicio, 'dd/MM/yyyy') AS inicio,\n",
         "  date_format(e.data_fechamento, 'dd/MM/yyyy') AS fechamento, e.duracao_dias\n",
@@ -1875,17 +1875,41 @@
                     {
                       "fieldName": "sum(eventos)",
                       "cellType": "text",
-                      "displayName": "Eventos"
+                      "displayName": "Eventos",
+                      "format": {
+                        "type": "number-plain",
+                        "abbreviation": "none",
+                        "decimalPlaces": {
+                          "type": "exact",
+                          "places": 0
+                        }
+                      }
                     },
                     {
                       "fieldName": "max(populacao)",
                       "cellType": "text",
-                      "displayName": "População"
+                      "displayName": "População",
+                      "format": {
+                        "type": "number-plain",
+                        "abbreviation": "none",
+                        "decimalPlaces": {
+                          "type": "exact",
+                          "places": 0
+                        }
+                      }
                     },
                     {
                       "fieldName": "eventos_por_milhao",
                       "cellType": "text",
-                      "displayName": "Eventos por milhão"
+                      "displayName": "Eventos por milhão",
+                      "format": {
+                        "type": "number-plain",
+                        "abbreviation": "none",
+                        "decimalPlaces": {
+                          "type": "exact",
+                          "places": 2
+                        }
+                      }
                     }
                   ],
                   "displayAs": "columns"
@@ -2223,21 +2247,53 @@
                     {
                       "fieldName": "n",
                       "cellType": "text",
-                      "displayName": "n (eventos)"
+                      "displayName": "n",
+                      "format": {
+                        "type": "number-plain",
+                        "abbreviation": "none",
+                        "decimalPlaces": {
+                          "type": "exact",
+                          "places": 0
+                        }
+                      }
                     },
                     {
                       "fieldName": "avg(dif_temp_max_c)",
                       "cellType": "text",
+                      "format": {
+                        "type": "number-plain",
+                        "abbreviation": "none",
+                        "decimalPlaces": {
+                          "type": "exact",
+                          "places": 2
+                        }
+                      },
                       "displayName": "Δ temp. máx. (°C)"
                     },
                     {
                       "fieldName": "avg(dif_chuva_mm_dia)",
                       "cellType": "text",
+                      "format": {
+                        "type": "number-plain",
+                        "abbreviation": "none",
+                        "decimalPlaces": {
+                          "type": "exact",
+                          "places": 2
+                        }
+                      },
                       "displayName": "Δ chuva (mm/dia)"
                     },
                     {
                       "fieldName": "avg(dif_vento_m_s)",
                       "cellType": "text",
+                      "format": {
+                        "type": "number-plain",
+                        "abbreviation": "none",
+                        "decimalPlaces": {
+                          "type": "exact",
+                          "places": 2
+                        }
+                      },
                       "displayName": "Δ vento (m/s)"
                     }
                   ],
