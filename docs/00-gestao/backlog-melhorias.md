@@ -20,7 +20,7 @@ Prioridade: **Alta** = melhora o que o avaliador vê ou protege a entrega; **Mé
 ## Onda 2: mexem em prod ou criam recurso (cada uma pede o OK do Freitas)
 | ID | Melhoria | Origem | Prioridade | Risco e custo | Recomendação | Status |
 |---|---|---|---|---|---|---|
-| MLH-08 | App Radar de prod (`ft03-radar`, lê `ft03_final`) | P-14 | Média | ocupa a 2ª de 3 vagas de app; o app para sozinho 24 h depois de iniciado, então precisa ser iniciado no dia da apresentação | fazer depois do merge da onda 1, iniciar em 30/12 | Aguarda OK |
+| MLH-08 | App Radar de prod (`ft03-radar`, lê `ft03_final`) | P-14 | Média | ocupa a 2ª de 3 vagas de app; o app para sozinho 24 h depois de iniciado, então precisa ser iniciado no dia da apresentação | aprovado pelo Freitas em 14/12/2026: bloco de prod ativo na onda 1; o CD cria e inicia o app; depois, GRANTs do service principal em `ft03_final` | Em andamento |
 | MLH-09 | Despausar a agenda de prod (6h) | P-16 | Baixa | consome cota diária da Free Edition todo dia; uma falha de API vira e-mail de erro | manter pausada até a entrega; despausar só se quiser mostrar carga diária | Aguarda OK |
 | MLH-10 | Genie por ambiente (painéis de dev e QA com Genie próprio) | P-15, DT-05 | Baixa | cria 2 Genie spaces e muda o painel nos 3 ambientes | manter aceito: só prod é apresentado | Aceito (rever se ele quiser) |
 

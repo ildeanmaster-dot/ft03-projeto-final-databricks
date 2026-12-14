@@ -18,7 +18,7 @@ Decisão: [ADR-013](../02-arquitetura/adr/ADR-013-ambientes-por-catalogo.md). Es
 | `databricks.yml` | bundle `ft03_radar`, variáveis (`catalogo`, `data_inicio_eonet`, `max_pontos_power`, `usuario_execucao`) e targets `dev`, `qa`, `prod` |
 | `resources/job_radar.yml` | o Job com 20 tarefas (desenho em [job.md](job.md)) |
 | `resources/painel_radar.yml` | o painel AI/BI: `dataset_catalog` pelo target, `embed_credentials: true`, `parent_path` fixo em prod para não recriar o painel (id e link novos) |
-| `resources/app_radar.yml` | o Databricks App Radar, só em dev; o bloco de prod está comentado (adiado pelo Freitas em 13/12/2026) |
+| `resources/app_radar.yml` | o Databricks App Radar em dev (`ft03-radar-dev`) e prod (`ft03-radar`, desde 14/12/2026, D-21); QA não tem app. O CD roda `bundle run app_radar -t prod` depois do deploy, porque o deploy não reinicia o app |
 | `.github/workflows/ci.yml` | CI: em todo pull request para `main` (e à mão), roda `pytest` e `databricks bundle validate` para `qa` e `prod`. Não publica nada |
 | `.github/workflows/cd.yml` | CD: em push em `main` (ignora `docs/**`, `**.md` e `evidencias/**`) e à mão. Publica e roda o Job de QA (o `06_validacao` é o portão); depois o Environment `prod` pede aprovação e publica em prod, **sem rodar o Job** |
 
