@@ -16,7 +16,9 @@ dbutils.widgets.text("catalogo", "ft03_final")  # catálogo das tabelas do agent
 dbutils.widgets.dropdown("acao", "mostrar", ["mostrar", "criar_ou_atualizar"])  # mostrar não muda nada no workspace
 dbutils.widgets.dropdown("publicar_painel", "nao", ["nao", "sim"])  # o painel é publicado pelo bundle; sim só para uso manual
 PUBLICAR_PAINEL = dbutils.widgets.get("publicar_painel") == "sim"  # padrão: não publica
-CATALOGO = dbutils.widgets.get("catalogo")  # lido uma vez
+CATALOGO = dbutils.widgets.get("catalogo").strip()  # lido uma vez
+import re  # validação do nome do catálogo
+assert re.fullmatch(r"[a-z][a-z0-9_]*", CATALOGO), f"Catálogo inválido: {CATALOGO!r}"  # BP-04: o widget vira nome no SQL; só minúsculas, números e _
 ACAO = globals().get("ACAO_ESCOLHIDA") or dbutils.widgets.get("acao")  # o 08a fixa a ação antes do %run (OB-34); à mão, o widget
 TITULO_GENIE = "Radar de eventos naturais: pergunte aos dados"  # título usado para achar o agente em uma nova execução
 print(CATALOGO, ACAO)  # conferência

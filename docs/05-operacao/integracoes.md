@@ -30,6 +30,14 @@ GRANT USE CATALOG ON CATALOG <catalogo> TO `<client id do app>`;
 GRANT USE SCHEMA, SELECT, EXECUTE ON SCHEMA <catalogo>.gold TO `<client id do app>`;
 ```
 
+- A aba "Pergunte ao Genie" usa o Genie Agent de prod, que consulta `ft03_final.gold` com a identidade de quem pergunta (aqui, o service principal do app). Por isso o app de dev também precisa de leitura em prod (conferido com `SHOW GRANTS` em 14/12/2026):
+
+```sql
+GRANT USE CATALOG ON CATALOG ft03_final TO `<client id do app>`;
+GRANT USE SCHEMA, SELECT ON SCHEMA ft03_final.gold TO `<client id do app>`;
+```
+
+- O CAN RUN no Genie Agent vem do recurso `genie-radar` do bundle, sem GRANT manual.
 - Publicar e iniciar: `databricks bundle deploy -t dev --profile ft03` e, depois que terminar, `databricks bundle run app_radar -t dev --profile ft03`.
 - 12/12/2026: app de dev publicado e rodando; aguarda a Gold de dev para mostrar dados.
 

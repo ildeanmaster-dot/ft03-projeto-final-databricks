@@ -16,7 +16,9 @@
 # DBTITLE 1,Parâmetros (widgets)
 dbutils.widgets.text("catalogo", "ft03_final")  # catálogo do projeto
 dbutils.widgets.text("retencao_horas", "168")  # VACUUM: horas de histórico mantidas
-CATALOGO = dbutils.widgets.get("catalogo")  # lido uma vez
+CATALOGO = dbutils.widgets.get("catalogo").strip()  # lido uma vez
+import re  # validação do nome do catálogo
+assert re.fullmatch(r"[a-z][a-z0-9_]*", CATALOGO), f"Catálogo inválido: {CATALOGO!r}"  # BP-04: o widget vira nome no SQL; só minúsculas, números e _
 RETENCAO = int(dbutils.widgets.get("retencao_horas"))  # idem
 assert RETENCAO >= 168, "retenção menor que 168 horas apagaria versões que o Time Travel ainda usa"  # proteção
 print(CATALOGO, RETENCAO)  # conferência

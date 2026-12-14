@@ -27,7 +27,9 @@ dbutils.widgets.text("data_inicio", "")  # vazio: usa a watermark (ou a carga in
 dbutils.widgets.text("data_fim", "")  # vazio: hoje
 dbutils.widgets.dropdown("modo_carga", "incremental", ["incremental", "reprocessar"])  # reprocessar exige data_inicio
 dbutils.widgets.text("max_pontos_power", "50")  # limite de pontos pedidos ao POWER por execução
-CATALOGO = dbutils.widgets.get("catalogo")  # lido uma vez
+CATALOGO = dbutils.widgets.get("catalogo").strip()  # lido uma vez
+import re  # validação do nome do catálogo
+assert re.fullmatch(r"[a-z][a-z0-9_]*", CATALOGO), f"Catálogo inválido: {CATALOGO!r}"  # BP-04: o widget vira nome no SQL; só minúsculas, números e _
 FONTE = globals().get("FONTE_ESCOLHIDA") or dbutils.widgets.get("fonte")  # os notebooks 01a, 01b e 01c fixam a fonte antes do %run; o Job usa o widget
 MODO = dbutils.widgets.get("modo_carga")  # idem
 print(CATALOGO, FONTE, MODO)  # conferência rápida

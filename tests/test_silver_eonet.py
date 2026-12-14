@@ -40,8 +40,8 @@ def bronze(spark, tmp_path, arquivos, inferir=False):
         p.write_text(json.dumps({"title": "EONET Events", "description": "", "link": "", "events": eventos}))
         linhas.append((str(p), lote, nome))
     leitor = spark.read if inferir else spark.read.schema(ESQ_EVENTOS)
-    df = leitor.json([l[0] for l in linhas]).select("*", "_metadata.file_name")
-    mapa = spark.createDataFrame([(l[2], l[1]) for l in linhas], "file_name string, _lote_id string")
+    df = leitor.json([linha[0] for linha in linhas]).select("*", "_metadata.file_name")
+    mapa = spark.createDataFrame([(linha[2], linha[1]) for linha in linhas], "file_name string, _lote_id string")
     return df.join(mapa, "file_name").withColumnRenamed("file_name", "_arquivo_nome")
 
 

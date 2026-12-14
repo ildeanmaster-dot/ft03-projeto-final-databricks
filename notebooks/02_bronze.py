@@ -21,7 +21,9 @@
 # DBTITLE 1,Parâmetros (widgets)
 dbutils.widgets.text("catalogo", "ft03_final")  # catálogo do projeto
 dbutils.widgets.dropdown("fonte", "todas", ["todas", "eonet", "world_bank", "referencia", "power"])  # o Job passa uma fonte; à mão, todas
-CATALOGO = dbutils.widgets.get("catalogo")  # lido uma vez
+CATALOGO = dbutils.widgets.get("catalogo").strip()  # lido uma vez
+import re  # validação do nome do catálogo
+assert re.fullmatch(r"[a-z][a-z0-9_]*", CATALOGO), f"Catálogo inválido: {CATALOGO!r}"  # BP-04: o widget vira nome no SQL; só minúsculas, números e _
 FONTE = globals().get("FONTE_ESCOLHIDA") or dbutils.widgets.get("fonte")  # mesmo padrão do 01 (OB-22)
 ENTIDADES = {  # entidades de cada fonte
     "eonet": ["eonet_categorias", "eonet_fontes", "eonet_eventos"],

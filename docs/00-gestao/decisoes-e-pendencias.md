@@ -23,8 +23,9 @@
 | D-16 | ADR-013 aceita: ambientes dev, QA e prod por catálogo no mesmo workspace, publicados por bundle; CI e CD no GitHub Actions com aprovação manual de prod | 12/12/2026 | Vigente | Freitas |
 | D-17 | Prod é o catálogo `ft03_final` (painel, Genie e apresentação continuam nele); dev em `ft03_dev`, QA em `ft03_qa` | 12/12/2026 | Vigente | Freitas (ADR-013) |
 | D-18 | Job e painel de prod vinculados ao bundle com `bundle deployment bind` (mesmo id e link); `07_criar_job` vira legado; `08`/`08a` só cuidam do Genie | 13/12/2026 | Vigente | Freitas |
-| D-19 | App Radar de prod adiado: o app existe só em dev; bloco de prod comentado em `resources/app_radar.yml` | 13/12/2026 | Vigente | Freitas |
+| D-19 | App Radar de prod adiado: o app existe só em dev; bloco de prod comentado em `resources/app_radar.yml` | 13/12/2026 | Substituída em 14/12/2026 pela D-21 | Freitas |
 | D-20 | QA e prod só pela esteira do GitHub; do PC, só deploy em dev | 13/12/2026 | Vigente | Freitas (ciclo dev, pull request, merge, aprovação) |
+| D-21 | App Radar de prod (`ft03-radar`, lê `ft03_final`) criado pela esteira: bloco de prod ativo em `resources/app_radar.yml` e o CD inicia o app depois do deploy de prod | 14/12/2026 | Vigente | Freitas |
 
 ## 2. Pendências abertas
 | # | Pendência | Bloqueia | Com quem | Desde |
@@ -53,4 +54,4 @@
 | P-11 | Arquivo de fronteiras do Natural Earth: existe no caminho previsto, coluna com código ISO, licença | notebook 00e e página oficial | resolvida em 14/12/2026: arquivo e colunas confirmados no 00e; dados do Natural Earth são de domínio público, uso livre sem pedir permissão (naturalearthdata.com/about/terms-of-use, consultado em 14/12/2026) |
 | P-12 | Funções `st_contains`, `st_point` e `st_geomfromgeojson` no serverless da Free Edition | notebook 00e | resolvida em 10/12/2026: `st_contains` de um quadrado com um ponto no meio devolveu `true` (OB-24) |
 | P-13 | Ligação evento x país (ADR-012) | Freitas, depois do 00e | resolvida em 10/12/2026: ADR-012 aceita (D-13) |
-| P-14 | App Radar de prod (2ª de 3 vagas de app da Free Edition) | Freitas | adiado (D-19) |
+| P-14 | App Radar de prod (2ª de 3 vagas de app da Free Edition) | Freitas | aprovado em 14/12/2026 (D-21); criado pelo CD da onda 1 |

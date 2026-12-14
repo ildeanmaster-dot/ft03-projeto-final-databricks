@@ -32,21 +32,21 @@ targets:
                 space_id: ${var.genie_agent_id}
                 permission: CAN_RUN
 
-  # App de prod adiado em 13/12/2026 por decisão do Freitas; reativar quando aprovado.
-  # prod:
-  #   resources:
-  #     apps:
-  #       app_radar:
-  #         name: ft03-radar
-  #         description: "FT03 Radar de eventos naturais"
-  #         source_code_path: ../apps/radar
-  #         resources:
-  #           - name: sql-warehouse
-  #             sql_warehouse:
-  #               id: ${var.warehouse_id}
-  #               permission: CAN_USE
-  #           - name: genie-radar
-  #             genie_space:
-  #               name: Radar de eventos naturais
-  #               space_id: ${var.genie_agent_id}
-  #               permission: CAN_RUN
+  # App de prod criado em 14/12/2026 com OK do Freitas (antes adiado, D-19). O CD inicia o app depois do deploy de prod.
+  prod:
+    resources:
+      apps:
+        app_radar:
+          name: ft03-radar
+          description: "FT03 Radar de eventos naturais"
+          source_code_path: ../apps/radar
+          resources:
+            - name: sql-warehouse
+              sql_warehouse:
+                id: ${var.warehouse_id}
+                permission: CAN_USE
+            - name: genie-radar
+              genie_space:
+                name: Radar de eventos naturais
+                space_id: ${var.genie_agent_id}
+                permission: CAN_RUN

@@ -28,3 +28,15 @@ O projeto é individual (Freitas). Os papéis abaixo são os "chapéus" que o Cl
 | QA de dados | conferência dos números contra a Gold e as regras do `06_validacao` | skill `dados-sem-inferencia` | nenhum número sem origem; o que não tiver fonte fica A validar |
 | Banca de revisão | leitura independente: um gestor, um analista e um avaliador do curso | `ensaio-apresentacao-sismos-clima` (modelo) | cada página entendida sem explicação oral |
 
+
+## Perfis da onda de melhorias (14/12/2026)
+
+Backlog em `backlog-melhorias.md`. Cada perfil é um agente do Claude Code com regras próprias (arquivos locais em `.claude/agents/`, fora do repositório).
+
+| Perfil | Cuida de | Pronto quando |
+|---|---|---|
+| ft03-engenheiro-dados | `src/ft03`, notebooks 01 a 06 e 09 | testes e `ruff` limpos; Job de dev com 20 tarefas em SUCCESS quando mexe em notebook |
+| ft03-engenheiro-esteira | workflows do GitHub, `databricks.yml`, `resources/`, requirements | `bundle validate` OK e CI verde |
+| ft03-dev-app | `apps/radar` (Streamlit) | 5 abas conferidas no app de dev |
+| ft03-qa-validador | conferência independente, sem editar | GO com evidência por item |
+| ft03-documentador | `docs/`, `CHANGELOG.md`, README, portal | status só muda com evidência; portal regerado |
