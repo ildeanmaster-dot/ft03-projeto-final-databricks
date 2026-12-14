@@ -1,0 +1,201 @@
+{
+  "titulo": "Radar de eventos naturais",
+  "cliente": "FT03 Projeto Final Databricks",
+  "fornecedor": "Ildean Freitas",
+  "subtitulo": "Painel de gestão · requisitos com evidência, estado, cronograma, pendências e documentação",
+  "logo": "portal/dados/icone-projeto.svg",
+  "cores": {
+    "fundo": "#F3F5F8",
+    "superficie": "#FFFFFF",
+    "texto": "#1E2530",
+    "texto2": "#56606E",
+    "menu": "#13293D",
+    "destaque": "#1F5F8B",
+    "destaque_escuro": "#123A57",
+    "destaque_claro": "#5B9BC8",
+    "tinta": "#E3EEF6",
+    "tinta2": "#F3F8FB",
+    "borda": "#D3DAE3",
+    "borda_campo": "#A9B4C2",
+    "positivo": "#427751",
+    "negativo": "#D43416",
+    "alerta": "#FEBA02",
+    "info": "#5CACEB"
+  },
+  "fonte": "Arial, Helvetica, sans-serif",
+  "pastas_docs": [
+    "docs/00-gestao",
+    "docs/01-negocio",
+    "docs/02-arquitetura",
+    "docs/03-fontes",
+    "docs/04-dados",
+    "docs/05-operacao",
+    "docs/06-apresentacao"
+  ],
+  "rotulos_pastas": {
+    "docs/00-gestao": "Gestão",
+    "docs/01-negocio": "Negócio",
+    "docs/02-arquitetura": "Arquitetura",
+    "docs/03-fontes": "Fontes de dados",
+    "docs/04-dados": "Dados",
+    "docs/05-operacao": "Operação",
+    "docs/06-apresentacao": "Apresentação"
+  },
+  "arquivos_raiz": [
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "fontes": {
+    "termo": "docs/00-gestao/plano-do-projeto.md",
+    "estado": "docs/00-gestao/estado-do-projeto.md",
+    "requisitos": "docs/01-negocio/requisitos.md",
+    "debito": "docs/00-gestao/debito-tecnico.md",
+    "observacoes": "docs/00-gestao/observacoes-e-licoes.md",
+    "decisoes": "docs/00-gestao/decisoes-e-pendencias.md",
+    "arquitetura": "docs/02-arquitetura/arquitetura.md",
+    "diagramas": "docs/02-arquitetura/modelo-gold.md",
+    "changelog": "CHANGELOG.md",
+    "cronograma": "docs/00-gestao/cronograma.md"
+  },
+  "menu": [
+    {
+      "g": "Acompanhamento"
+    },
+    {
+      "id": "painel",
+      "t": "Painel"
+    },
+    {
+      "id": "progresso",
+      "t": "Progresso"
+    },
+    {
+      "id": "cronograma",
+      "t": "Cronograma",
+      "doc": "docs/00-gestao/cronograma.md",
+      "sub": "Fases planejadas e a situação real de cada uma"
+    },
+    {
+      "id": "checklist",
+      "t": "Checklist de entrega",
+      "doc": "docs/00-gestao/checklist-de-entrega.md",
+      "sub": "O que falta para enviar aos avaliadores e para a apresentação"
+    },
+    {
+      "id": "termo",
+      "t": "Plano do projeto",
+      "doc": "docs/00-gestao/plano-do-projeto.md",
+      "sub": "Objetivo, APIs, entidades e camadas"
+    },
+    {
+      "g": "Requisitos"
+    },
+    {
+      "id": "requisitos",
+      "t": "Requisitos e evidências"
+    },
+    {
+      "id": "perguntas",
+      "t": "Perguntas de negócio",
+      "doc": "docs/01-negocio/perguntas-de-negocio.md",
+      "sub": "PN-01 a PN-06 e onde cada uma é respondida"
+    },
+    {
+      "id": "decisoes",
+      "t": "Decisões e pendências"
+    },
+    {
+      "g": "Solução"
+    },
+    {
+      "id": "arquitetura",
+      "t": "Arquitetura e modelo"
+    },
+    {
+      "id": "boaspraticas",
+      "t": "Boas práticas",
+      "doc": "docs/02-arquitetura/revisao-boas-praticas.md",
+      "sub": "Modularização, Delta Lake, nomenclatura e melhorias"
+    },
+    {
+      "id": "job",
+      "t": "Job",
+      "doc": "docs/05-operacao/job.md",
+      "sub": "Tarefas, dependências e parâmetros"
+    },
+    {
+      "id": "cicd",
+      "t": "CI/CD e ambientes",
+      "doc": "docs/05-operacao/cicd.md",
+      "sub": "dev, QA e prod por catálogo; GitHub Actions"
+    },
+    {
+      "id": "painelbi",
+      "t": "Painel AI/BI e Genie",
+      "doc": "docs/05-operacao/dashboard-e-genie.md",
+      "sub": "Painel sobre a Gold e Genie Agent"
+    },
+    {
+      "id": "readme",
+      "t": "README do repositório",
+      "doc": "README.md",
+      "sub": "O que os avaliadores leem primeiro"
+    },
+    {
+      "t": "Repositório no GitHub",
+      "url": "https://github.com/ildeanmaster-dot/ft03-projeto-final-databricks"
+    },
+    {
+      "t": "Execuções do GitHub Actions",
+      "url": "https://github.com/ildeanmaster-dot/ft03-projeto-final-databricks/actions"
+    },
+    {
+      "g": "Gestão"
+    },
+    {
+      "id": "debito",
+      "t": "Débito técnico"
+    },
+    {
+      "id": "riscos",
+      "t": "Riscos",
+      "doc": "docs/00-gestao/riscos.md",
+      "sub": "Riscos e respostas"
+    },
+    {
+      "id": "observacoes",
+      "t": "Observações e lições"
+    },
+    {
+      "g": "Apresentação"
+    },
+    {
+      "id": "roteiro",
+      "t": "Roteiro técnico",
+      "doc": "docs/06-apresentacao/roteiro-tecnico.md",
+      "sub": "Ordem da demonstração ao vivo no Databricks"
+    },
+    {
+      "g": "Referência"
+    },
+    {
+      "id": "docs",
+      "t": "Todos os documentos"
+    },
+    {
+      "id": "historico",
+      "t": "Histórico de mudanças"
+    }
+  ],
+  "painel": {
+    "prazo": "2026-12-30T12:00:00-03:00",
+    "prazo_texto": "30/12/2026 às 12h (link do GitHub no Learning)",
+    "kpi_pendencias": "opcionais da esteira (P-15 a P-21)",
+    "mockup": {
+      "t": "Checklist de entrega",
+      "texto": "O que falta para enviar aos avaliadores e para a apresentação ao vivo.",
+      "botao": "Abrir checklist",
+      "url": "#checklist"
+    }
+  }
+}

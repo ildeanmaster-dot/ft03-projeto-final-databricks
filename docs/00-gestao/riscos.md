@@ -9,4 +9,4 @@
 | R-05 | Não saber explicar código na apresentação | alto | cada célula com título e comentário; banca simulada na F9 |
 | R-06 | Credencial ou e-mail no Git | alto | revisão de segurança antes de cada push; `.gitignore` |
 | R-07 | Prazo curto com fim de ano | médio | fluxo mínimo ponta a ponta até 19/12, depois endurecer |
-| R-08 | Funções ST indisponíveis ou arquivo de fronteiras inválido | médio | ADR-012 opção C (sem país); PN-04 vira visão por região |
+| R-08 | Funções ST indisponíveis ou arquivo de fronteiras inválido | médio | não ocorreu: `st_contains` funcionou no serverless (OB-24) e o arquivo foi validado (P-11); ADR-012 aceita |

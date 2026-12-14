@@ -19,7 +19,7 @@ Decidido em 10/12/2026 (D-10): **Radar de eventos naturais**. Comparação em [A
 | NASA EONET v3 | eventos naturais (incêndios, tempestades, vulcões, gelo) e suas dimensões | eonet.gsfc.nasa.gov |
 | NASA POWER (Daily) | clima diário no ponto e no período de cada evento | power.larc.nasa.gov |
 | World Bank Indicators v2 | países e indicadores (população, PIB per capita) | api.worldbank.org |
-| Natural Earth (arquivo de referência) | polígonos de países para ligar evento e país (ADR-012, proposta) | raw.githubusercontent.com |
+| Natural Earth (arquivo de referência) | polígonos de países para ligar evento e país (ADR-012, aceita em 10/12/2026) | raw.githubusercontent.com |
 
 ## 3. Entidades
 Nomes de campos marcados (A validar) dependem do notebook 00e.

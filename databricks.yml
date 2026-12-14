@@ -12,6 +12,7 @@ sync:
     - dashboards/**
     - docs/**
     - evidencias/**
+    - portal/**
     - tests/**
     - _local/**
 

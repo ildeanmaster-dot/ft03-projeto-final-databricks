@@ -4,7 +4,8 @@
 # environment_version = "6"
 # ///
 # MAGIC %md
-# MAGIC # 07 Job: cria ou atualiza o Job multi-tarefa do projeto
+# MAGIC # 07 Job: cria ou atualiza o Job multi-tarefa do projeto (LEGADO, não rodar)
+# MAGIC **Legado desde 13/12/2026:** o Job agora é definido no bundle (`resources/job_radar.yml`, 20 tarefas) e publicado pela esteira (ADR-013). Rodar este notebook recriaria o Job fora do bundle. Fica no repositório como histórico da F6.
 # MAGIC **O que faz:** monta a definição do Job (17 tarefas, uma por notebook, com dependências e parâmetros) e, quando o widget `acao` = `criar_ou_atualizar`, cria o Job ou atualiza o que já existe com o mesmo nome.
 # MAGIC **Por quê:** o caminho dos notebooks é calculado a partir desta Git folder, então o repositório não guarda caminho pessoal; rodar de novo não duplica o Job (procura pelo nome e usa `reset`).
 # MAGIC **Resultado esperado:** com `acao` = `mostrar`, a tabela de tarefas e o JSON, sem mudar nada; com `criar_ou_atualizar`, o `job_id` e o link relativo do Job. O agendamento nasce **pausado**.
