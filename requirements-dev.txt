@@ -1,0 +1,5 @@
+# Só para o CI e para quem quer rodar todos os testes no PC (BP-02 e BP-03).
+# pyspark roda os testes da Silver (precisa de Java 17 ou 21); ruff faz a análise estática.
+-r requirements.txt
+pyspark==4.1.4
+ruff==0.17.7

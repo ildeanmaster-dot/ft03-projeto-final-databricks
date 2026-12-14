@@ -6,7 +6,8 @@ from __future__ import annotations
 
 import math  # arredondamento da grade
 from datetime import date, timedelta  # janelas de datas
-from typing import Any, Iterator  # tipos
+from collections.abc import Iterator  # tipo do gerador
+from typing import Any  # tipos
 
 from ft03 import config  # endereços e parâmetros
 from ft03.http_client import ClienteHttp, ErroApi  # cliente HTTP do projeto

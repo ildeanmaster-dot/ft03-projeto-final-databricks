@@ -9,3 +9,6 @@ __pycache__/
 .pytest_tmp/
 insumos/*.pdf
 .databricks/
+
+# Perfis (agentes) do Claude Code: ferramenta local, fora do repositório público
+.claude/

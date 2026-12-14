@@ -20,7 +20,7 @@ def test_janelas_cobrem_tudo_sem_sobrepor():
     j = fontes.janelas(date(2025, 1, 1), date(2025, 3, 5), 31)
     assert j[0] == (date(2025, 1, 1), date(2025, 1, 31))
     assert j[-1][1] == date(2025, 3, 5)
-    assert all((b[0] - a[1]).days == 1 for a, b in zip(j, j[1:]))  # próxima janela começa no dia seguinte
+    assert all((b[0] - a[1]).days == 1 for a, b in zip(j, j[1:], strict=False))  # próxima janela começa no dia seguinte
 
 
 def test_janela_vazia_quando_inicio_depois_do_fim():
@@ -39,7 +39,9 @@ def test_eonet_eventos_pede_status_all():
 
 
 def test_world_bank_pagina_e_confere_total():
-    cab = lambda p: {"page": p, "pages": "2", "per_page": "2", "total": "3"}  # texto, como veio no 00e
+    def cab(p):  # cabeçalho em texto, como veio no 00e
+        return {"page": p, "pages": "2", "per_page": "2", "total": "3"}
+
     cli = CliFalso([[cab(1), [{"id": "A"}, {"id": "B"}]], [cab(2), [{"id": "C"}]]])
     paginas = list(fontes.wb_paises(cli))
     assert len(paginas) == 2 and [params["page"] for _, params in cli.pedidos] == [1, 2]

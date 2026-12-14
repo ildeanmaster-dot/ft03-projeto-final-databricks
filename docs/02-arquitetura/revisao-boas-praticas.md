@@ -53,6 +53,8 @@ Desvios encontrados (pequenos, não corrigidos para não quebrar painel, Genie e
 - `ruff` aponta `F` como apelido de `pyspark.sql.functions` (N812) e `ErroApi` sem o sufixo `Error` (N818). O `F` é a convenção da comunidade PySpark; `Erro` já é o sufixo em português.
 
 ## 4. Melhorias recomendadas (não bloqueiam a entrega)
+Execução e prioridade em `docs/00-gestao/backlog-melhorias.md`: BP-02, BP-03 e BP-05 e a primeira parte do BP-04 entram na onda 1 (14/12/2026); BP-01, o resto do BP-04 e o BP-06 ficam para depois da entrega.
+
 | ID | Melhoria | Por quê | Referência |
 |---|---|---|---|
 | BP-01 | Empacotar `src/ft03` como wheel no bundle (`artifacts`) e declarar como dependência do ambiente serverless do Job | tira a célula de `sys.path` dos notebooks e fixa a versão do código em cada deploy | Databricks: [Build a Python wheel file using bundles](https://docs.databricks.com/aws/en/dev-tools/bundles/python-wheel), [Configure the serverless environment](https://docs.databricks.com/aws/en/compute/serverless/dependencies) |

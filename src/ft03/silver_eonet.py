@@ -51,7 +51,10 @@ def geometrias(oc: DataFrame) -> DataFrame:
     ponto = F.from_json(js, "array<double>")  # Point: [lon, lat]
     anel = F.from_json(js, "array<array<array<double>>>")[0]  # Polygon: anel externo
     vertices = F.slice(anel, 1, F.size(anel) - 1)  # sem o vértice de fechamento
-    media = lambda i: F.aggregate(vertices, F.lit(0.0), lambda acc, v: acc + v[i]) / F.size(vertices)  # média de lon (0) ou lat (1)
+
+    def media(i):  # média de lon (0) ou lat (1)
+        return F.aggregate(vertices, F.lit(0.0), lambda acc, v: acc + v[i]) / F.size(vertices)
+
     tipo = F.col("g.type")
     saida = g.select(
         "evento_id",
@@ -158,7 +161,10 @@ def anel_externo(coordenadas_json):
 def medias_anel(anel):
     """(média do 1º número, média do 2º número) dos vértices, sem o vértice de fechamento."""
     vertices = F.slice(anel, 1, F.size(anel) - 1)
-    media = lambda i: F.aggregate(vertices, F.lit(0.0), lambda acc, v: acc + v[i]) / F.size(vertices)
+
+    def media(i):  # média do número da posição i
+        return F.aggregate(vertices, F.lit(0.0), lambda acc, v: acc + v[i]) / F.size(vertices)
+
     return media(0), media(1)
 
 

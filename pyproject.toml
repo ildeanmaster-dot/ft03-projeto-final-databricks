@@ -2,3 +2,13 @@
 pythonpath = ["src"]
 testpaths = ["tests"]
 addopts = "--basetemp=.pytest_tmp"
+
+# Análise estática (BP-03): o mesmo comando roda no CI. Linha longa liberada porque cada linha leva comentário (regra do projeto).
+[tool.ruff]
+line-length = 120
+src = ["src"]
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "UP", "SIM"]
+ignore = ["E501"]

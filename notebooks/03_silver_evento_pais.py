@@ -14,7 +14,9 @@
 
 # DBTITLE 1,Parâmetros (widgets)
 dbutils.widgets.text("catalogo", "ft03_final")  # catálogo do projeto
-CATALOGO = dbutils.widgets.get("catalogo")  # lido uma vez
+CATALOGO = dbutils.widgets.get("catalogo").strip()  # lido uma vez
+import re  # validação do nome do catálogo
+assert re.fullmatch(r"[a-z][a-z0-9_]*", CATALOGO), f"Catálogo inválido: {CATALOGO!r}"  # BP-04: o widget vira nome no SQL; só minúsculas, números e _
 S, B = f"{CATALOGO}.silver", f"{CATALOGO}.bronze"  # prefixos
 dbutils.widgets.dropdown("modo_carga", "incremental", ["incremental", "reprocessar"])  # reprocessar refaz tudo
 MODO = dbutils.widgets.get("modo_carga")  # idem

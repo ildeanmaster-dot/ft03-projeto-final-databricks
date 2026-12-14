@@ -50,6 +50,18 @@ def consulta(texto: str, parametros: tuple = ()) -> pd.DataFrame:
         return None
 
 
+SEM_PAIS = "Sem país (mar ou gelo)"  # evento fora de qualquer polígono de país (ADR-012), como icebergs
+
+
+def tabela(df: pd.DataFrame) -> None:
+    """Mostra a tabela sem 'None' no país e com o ano sem separador de milhar (2026, não 2,026)."""
+    df = df.copy()
+    if "pais" in df.columns:
+        df["pais"] = df["pais"].fillna(SEM_PAIS)
+    formato = {c: st.column_config.NumberColumn(format="%d") for c in ("ano", "duracao_dias") if c in df.columns}
+    st.dataframe(df, hide_index=True, width="stretch", column_config=formato)
+
+
 st.title("Radar de eventos naturais")
 st.caption(f"NASA EONET + NASA POWER + World Bank · catálogo `{CATALOGO}` · dados da camada Gold")
 
@@ -75,7 +87,7 @@ with aba_pais:
         df = consulta(f"SELECT * FROM {G}.fn_eventos_pais(:pais, :ano)",
                       (("pais", pais), ("ano", int(ano) or None)))
         if df is not None:
-            st.dataframe(df, hide_index=True, use_container_width=True)
+            tabela(df)
 
 with aba_abertos:
     categoria = st.selectbox("Categoria", ["(todas)", "Wildfires", "Severe Storms", "Volcanoes", "Floods", "Sea and Lake Ice"])
@@ -83,7 +95,7 @@ with aba_abertos:
     df = consulta(f"SELECT * FROM {G}.fn_eventos_abertos(:categoria, :limite)",
                   (("categoria", None if categoria == "(todas)" else categoria), ("limite", limite)))
     if df is not None:
-        st.dataframe(df, hide_index=True, use_container_width=True)
+        tabela(df)
 
 with aba_clima:
     evento = st.text_input("Id do evento (ex.: EONET_10086)", "EONET_10086")
@@ -94,16 +106,23 @@ with aba_clima:
         elif df.empty:
             st.info("Evento sem clima carregado (só a amostra do NASA POWER tem clima).")
         else:
-            st.dataframe(df, hide_index=True, use_container_width=True)
+            tabela(df)
 
 with aba_genie:
     st.write("Pergunte em português. O Genie Agent do painel escreve e roda o SQL na Gold de prod.")
     pergunta = st.chat_input("Ex.: quais os 5 países com mais incêndios em 2026?")
-    if pergunta and GENIE_ID:
+    if pergunta and not GENIE_ID:
+        st.info("O Genie não está ligado neste app (falta o id do Genie Agent na configuração).")
+    elif pergunta:
         st.chat_message("user").write(pergunta)
         w = WorkspaceClient()
-        with st.spinner("O Genie está pensando..."):
-            msg = w.genie.start_conversation_and_wait(GENIE_ID, pergunta)
+        try:
+            with st.spinner("O Genie está pensando..."):
+                msg = w.genie.start_conversation_and_wait(GENIE_ID, pergunta)
+        except Exception as erro:  # detalhe técnico só no log do app, não na tela
+            print(f"Genie falhou: {erro}")
+            st.warning("O Genie não conseguiu responder agora. Tente de novo em instantes ou reformule a pergunta.")
+            st.stop()
         with st.chat_message("assistant"):
             for anexo in msg.attachments or []:
                 if anexo.text and anexo.text.content:
@@ -116,5 +135,6 @@ with aba_genie:
                         dados = r.statement_response
                         colunas = [c.name for c in dados.manifest.schema.columns]
                         st.dataframe(pd.DataFrame(dados.result.data_array or [], columns=colunas), hide_index=True)
-                    except Exception as erro:  # o texto e o SQL já foram mostrados
-                        st.caption(f"Resultado não carregado: {erro}")
+                    except Exception as erro:  # o texto e o SQL já foram mostrados; o detalhe vai para o log do app
+                        print(f"Resultado do Genie não carregado: {erro}")
+                        st.caption("A tabela do resultado não carregou. O SQL acima mostra o que o Genie consultou.")
