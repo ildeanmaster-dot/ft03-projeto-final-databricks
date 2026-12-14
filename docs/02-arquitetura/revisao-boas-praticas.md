@@ -53,7 +53,7 @@ Desvios encontrados (pequenos, não corrigidos para não quebrar painel, Genie e
 - `ruff` aponta `F` como apelido de `pyspark.sql.functions` (N812) e `ErroApi` sem o sufixo `Error` (N818). O `F` é a convenção da comunidade PySpark; `Erro` já é o sufixo em português.
 
 ## 4. Melhorias recomendadas (não bloqueiam a entrega)
-Execução e prioridade em `docs/00-gestao/backlog-melhorias.md`: BP-02, BP-03 e BP-05 e a primeira parte do BP-04 entram na onda 1 (14/12/2026); BP-01, o resto do BP-04 e o BP-06 ficam para depois da entrega.
+Execução e prioridade em `docs/00-gestao/backlog-melhorias.md`: BP-02, BP-03 e BP-05 e a primeira parte do BP-04 entram na onda 1 (14/12/2026); BP-01 e o resto do BP-04 entraram na onda 3 (14/12/2026, MLH-11 e MLH-12); para o BP-06 a proposta é manter o nome atual (D-22).
 
 | ID | Melhoria | Por quê | Referência |
 |---|---|---|---|

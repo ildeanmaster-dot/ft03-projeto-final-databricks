@@ -63,3 +63,4 @@ Resumo: todo o obrigatório do enunciado está implementado e provado no workspa
 | 14/12/2026 | F6 | Job de prod com 20 de 20 tarefas `SUCCESS` (10h04 às 10h15, 11 min 19 s); regras críticas do `06_validacao` todas `ok` |
 | 14/12/2026 | Melhorias | Onda 1 do `backlog-melhorias.md` no PC e em dev (app, `delta_util`, CI com `ruff` e pyspark, actions fixas, catálogo validado); Job de dev com 20 de 20 tarefas `SUCCESS`; prod não foi tocado |
 | 14/12/2026 | Melhorias | Pull request 2 mergeado: CI com 36 testes passados (Silver incluída); CD com QA e prod `success`; App Radar de prod `ft03-radar` criado e ativo, com GRANTs em `ft03_final` |
+| 14/12/2026 | Melhorias | Onda 3 em dev (branch `melhorias/onda-3`): Silver de eventos pelo `delta_util` (MLH-14), valores por marcador de parâmetro (MLH-12) e `src/ft03` como wheel instalada pelo Job (MLH-11); Job de dev com 20 de 20 tarefas `SUCCESS`; prod não foi tocado |

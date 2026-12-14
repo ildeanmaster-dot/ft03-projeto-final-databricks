@@ -35,13 +35,21 @@ print(CATALOGO, MODO)  # conferência
 
 # DBTITLE 1,Importar as regras do repositório (src/ft03/silver_eonet.py)
 import sys  # caminho de importação
-CAMINHO_NB = dbutils.notebook.entry_point.getDbutils().notebook().getContext().notebookPath().get()  # este notebook na Git folder
-RAIZ_REPO = "/Workspace" + CAMINHO_NB.rsplit("/notebooks/", 1)[0]  # raiz da Git folder
-if RAIZ_REPO + "/src" not in sys.path:
-    sys.path.insert(0, RAIZ_REPO + "/src")  # deixa o pacote ft03 importável
-for _m in [m for m in sys.modules if m == "ft03" or m.startswith("ft03.")]:
-    del sys.modules[_m]  # sempre lê a versão atual do src depois de um Pull (OB-30)
+import importlib.metadata as _md  # para saber se o pacote ft03 veio instalado
+try:
+    VERSAO_FT03 = _md.version("ft03")  # no Job, o pacote vem da wheel do ambiente do Job (MLH-11)
+except _md.PackageNotFoundError:
+    VERSAO_FT03 = None  # rodando à mão na Git folder: o pacote vem do src/, como antes
+if VERSAO_FT03 is None:
+    CAMINHO_NB = dbutils.notebook.entry_point.getDbutils().notebook().getContext().notebookPath().get()  # este notebook na Git folder
+    RAIZ_REPO = "/Workspace" + CAMINHO_NB.rsplit("/notebooks/", 1)[0]  # raiz da Git folder
+    if RAIZ_REPO + "/src" not in sys.path:
+        sys.path.insert(0, RAIZ_REPO + "/src")  # deixa o pacote ft03 importável
+    for _m in [m for m in sys.modules if m == "ft03" or m.startswith("ft03.")]:
+        del sys.modules[_m]  # sempre lê a versão atual do src depois de um Pull (OB-30)
+print("ft03:", f"wheel {VERSAO_FT03}" if VERSAO_FT03 else "src da Git folder")  # mostra de onde veio o código
 from ft03 import silver_eonet as se  # funções puras, testadas em tests/test_silver_eonet.py
+from ft03.delta_util import criar_tabela, merge  # CREATE TABLE e MERGE padronizados (MLH-14)
 from pyspark.sql import functions as F  # funções do Spark
 
 # COMMAND ----------
@@ -81,8 +89,7 @@ COMENTARIOS = {
 }
 AGRUPAR = {"eonet_eventos": "evento_id", "eonet_geometrias": "data_observacao, evento_id"}  # liquid clustering pelas colunas de filtro
 for tabela, colunas in DDL.items():
-    cluster = f"CLUSTER BY ({AGRUPAR[tabela]})" if tabela in AGRUPAR else ""  # só nas tabelas maiores
-    spark.sql(f"CREATE TABLE IF NOT EXISTS {S}.{tabela} ({colunas}) USING DELTA {cluster} COMMENT '{COMENTARIOS[tabela]}'")  # não apaga o que existe
+    criar_tabela(spark, f"{S}.{tabela}", colunas, COMENTARIOS[tabela], AGRUPAR.get(tabela))  # não apaga o que existe; clustering só nas maiores
 print("tabelas prontas")  # conferência
 
 # COMMAND ----------
@@ -112,16 +119,10 @@ se.fontes(spark.table(f"{B}.eonet_fontes")).withColumn("_atualizado_em", agora).
 # COMMAND ----------
 
 # DBTITLE 1,MERGE nas tabelas da Silver (reexecutável: não duplica)
-def merge(tabela, origem, chave, atualizar=True):  # um MERGE por tabela
-    cond = " AND ".join(f"t.{c} = s.{c}" for c in chave)  # condição pela chave
-    quando = "WHEN MATCHED THEN UPDATE SET * " if atualizar else ""  # pontes: só inserem
-    m = spark.sql(f"MERGE INTO {S}.{tabela} t USING {origem} s ON {cond} {quando}WHEN NOT MATCHED THEN INSERT *").first()  # métricas do MERGE
-    return (tabela, int(m["num_inserted_rows"]), int(m["num_updated_rows"]))  # inseridas e atualizadas
-
-resumo = [merge("eonet_categorias", "v_categorias", ["categoria_id"]),
-          merge("eonet_fontes", "v_fontes", ["fonte_id"]),
-          merge("eonet_geometrias", "v_geometrias", ["geometria_id"]),
-          merge("eonet_geometrias_rejeitadas", "v_rejeitadas", ["geometria_id"])]
+resumo = [merge(spark, f"{S}.eonet_categorias", "v_categorias", ["categoria_id"]),  # delta_util.merge devolve (tabela, inseridas, atualizadas)
+          merge(spark, f"{S}.eonet_fontes", "v_fontes", ["fonte_id"]),
+          merge(spark, f"{S}.eonet_geometrias", "v_geometrias", ["geometria_id"]),
+          merge(spark, f"{S}.eonet_geometrias_rejeitadas", "v_rejeitadas", ["geometria_id"])]
 spark.sql(f"""
     CREATE OR REPLACE TEMP VIEW v_eventos AS
     SELECT e.evento_id, e.titulo, e.descricao, e.link, e.status, e.fechado_em,
@@ -130,14 +131,10 @@ spark.sql(f"""
     FROM v_eventos_base e
     LEFT JOIN (SELECT evento_id, min(data_observacao) AS data_inicio, max(data_observacao) AS data_ultima_observacao, count(*) AS qtd
                FROM {S}.eonet_geometrias GROUP BY evento_id) g USING (evento_id)""")  # datas calculadas sobre todas as geometrias guardadas
-spark.sql(f"""
-    MERGE INTO {S}.eonet_eventos t USING v_eventos s ON t.evento_id = s.evento_id
-    WHEN MATCHED AND s._lote_id >= t._lote_id THEN UPDATE SET *
-    WHEN NOT MATCHED THEN INSERT *""")  # lote mais antigo nunca sobrescreve um mais novo
-resumo.append(("eonet_eventos", spark.table("v_eventos").count(), None))  # linhas de origem
-resumo += [merge("eonet_evento_categoria", "v_ponte_cat", ["evento_id", "categoria_id"], atualizar=False),
-           merge("eonet_evento_fonte", "v_ponte_fonte", ["evento_id", "fonte_id"], atualizar=False)]
-display(spark.createDataFrame(resumo, "tabela string, inseridas long, atualizadas long"))  # eventos: total da origem na coluna inseridas
+resumo.append(merge(spark, f"{S}.eonet_eventos", "v_eventos", ["evento_id"], so_mais_novo=True))  # lote mais antigo nunca sobrescreve um mais novo
+resumo += [merge(spark, f"{S}.eonet_evento_categoria", "v_ponte_cat", ["evento_id", "categoria_id"], atualizar=False),  # pontes: só inserem
+           merge(spark, f"{S}.eonet_evento_fonte", "v_ponte_fonte", ["evento_id", "fonte_id"], atualizar=False)]
+display(spark.createDataFrame(resumo, "tabela string, inseridas long, atualizadas long"))  # métricas reais de cada MERGE
 
 # COMMAND ----------
 

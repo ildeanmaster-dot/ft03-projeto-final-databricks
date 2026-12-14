@@ -38,16 +38,23 @@ print(CATALOGO, FONTE, MODO)  # conferência rápida
 
 # DBTITLE 1,Importar o código do repositório (src/ft03)
 import sys  # caminho de importação
-CAMINHO_NB = dbutils.notebook.entry_point.getDbutils().notebook().getContext().notebookPath().get()  # este notebook na Git folder
-RAIZ_REPO = "/Workspace" + CAMINHO_NB.rsplit("/notebooks/", 1)[0]  # raiz da Git folder
-if RAIZ_REPO + "/src" not in sys.path:
-    sys.path.insert(0, RAIZ_REPO + "/src")  # deixa o pacote ft03 importável
-for _m in [m for m in sys.modules if m == "ft03" or m.startswith("ft03.")]:
-    del sys.modules[_m]  # sempre lê a versão atual do src depois de um Pull (OB-30)
+import importlib.metadata as _md  # para saber se o pacote ft03 veio instalado
+try:
+    VERSAO_FT03 = _md.version("ft03")  # no Job, o pacote vem da wheel do ambiente do Job (MLH-11)
+except _md.PackageNotFoundError:
+    VERSAO_FT03 = None  # rodando à mão na Git folder: o pacote vem do src/, como antes
+if VERSAO_FT03 is None:
+    CAMINHO_NB = dbutils.notebook.entry_point.getDbutils().notebook().getContext().notebookPath().get()  # este notebook na Git folder
+    RAIZ_REPO = "/Workspace" + CAMINHO_NB.rsplit("/notebooks/", 1)[0]  # raiz da Git folder
+    if RAIZ_REPO + "/src" not in sys.path:
+        sys.path.insert(0, RAIZ_REPO + "/src")  # deixa o pacote ft03 importável
+    for _m in [m for m in sys.modules if m == "ft03" or m.startswith("ft03.")]:
+        del sys.modules[_m]  # sempre lê a versão atual do src depois de um Pull (OB-30)
+print("ft03:", f"wheel {VERSAO_FT03}" if VERSAO_FT03 else "src da Git folder")  # mostra de onde veio o código
 from ft03 import config, fontes  # endereços, parâmetros e chamadas
 from ft03.http_client import ClienteHttp  # cliente com retry e backoff
 from ft03.landing import gravar_json  # grava o JSON intacto
-print(RAIZ_REPO)  # conferência: deve terminar com o nome do repositório
+print(RAIZ_REPO if VERSAO_FT03 is None else f"wheel ft03 {VERSAO_FT03}")  # conferência: raiz da Git folder ou versão da wheel instalada
 
 # COMMAND ----------
 
@@ -167,5 +174,5 @@ print(f"Lote {LOTE_ID}: {len(cli.chamadas)} chamadas, {len(arquivos)} arquivos")
 # COMMAND ----------
 
 # DBTITLE 1,Conferência (só leitura)
-display(spark.sql(f"SELECT entidade, count(*) AS arquivos, sum(bytes) AS bytes FROM {CATALOGO}.controle.arquivos WHERE lote_id = '{LOTE_ID}' GROUP BY ALL ORDER BY entidade"))  # arquivos do lote
-display(spark.sql(f"SELECT status, erro, count(*) AS chamadas, round(avg(segundos), 2) AS seg_medio FROM {CATALOGO}.controle.execucoes WHERE lote_id = '{LOTE_ID}' GROUP BY ALL"))  # saúde das chamadas
+display(spark.sql(f"SELECT entidade, count(*) AS arquivos, sum(bytes) AS bytes FROM {CATALOGO}.controle.arquivos WHERE lote_id = :lote GROUP BY ALL ORDER BY entidade", args={"lote": LOTE_ID}))  # arquivos do lote
+display(spark.sql(f"SELECT status, erro, count(*) AS chamadas, round(avg(segundos), 2) AS seg_medio FROM {CATALOGO}.controle.execucoes WHERE lote_id = :lote GROUP BY ALL", args={"lote": LOTE_ID}))  # saúde das chamadas

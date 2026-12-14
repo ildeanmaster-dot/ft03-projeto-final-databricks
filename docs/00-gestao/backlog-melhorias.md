@@ -21,18 +21,32 @@ Prioridade: **Alta** = melhora o que o avaliador vê ou protege a entrega; **Mé
 | ID | Melhoria | Origem | Prioridade | Risco e custo | Recomendação | Status |
 |---|---|---|---|---|---|---|
 | MLH-08 | App Radar de prod (`ft03-radar`, lê `ft03_final`) | P-14 | Média | ocupa a 2ª de 3 vagas de app; o app para sozinho 24 h depois de iniciado, então precisa ser iniciado no dia da apresentação | aprovado pelo Freitas em 14/12/2026: bloco de prod ativo na onda 1; o CD cria e inicia o app; depois, GRANTs do service principal em `ft03_final` | Feito: app `ft03-radar` criado pelo CD de 14/12/2026, ativo, GRANTs dados |
-| MLH-09 | Despausar a agenda de prod (6h) | P-16 | Baixa | consome cota diária da Free Edition todo dia; uma falha de API vira e-mail de erro | manter pausada até a entrega; despausar só se quiser mostrar carga diária | Aguarda OK |
-| MLH-10 | Genie por ambiente (painéis de dev e QA com Genie próprio) | P-15, DT-05 | Baixa | cria 2 Genie spaces e muda o painel nos 3 ambientes | manter aceito: só prod é apresentado | Aceito (rever se ele quiser) |
+| MLH-09 | Despausar a agenda de prod (6h) | P-16 | Baixa | consome cota diária da Free Edition todo dia; uma falha de API vira e-mail de erro | manter pausada | Fora do escopo: decisão do Freitas em 14/12/2026 |
+| MLH-10 | Genie por ambiente (painéis de dev e QA com Genie próprio) | P-15, DT-05 | Baixa | cria 2 Genie spaces e muda o painel nos 3 ambientes | manter aceito: só prod é apresentado | Fora do escopo: decisão do Freitas em 14/12/2026 |
 
-## Onda 3: depois da entrega (a partir de 31/12/2026)
-| ID | Melhoria | Origem | Prioridade | Por que esperar |
-|---|---|---|---|---|
-| MLH-11 | Empacotar `src/ft03` como wheel no bundle e tirar a célula de `sys.path` dos notebooks | BP-01 | Média | muda como todos os notebooks importam o código; a apresentação explica a célula atual |
-| MLH-12 | `IDENTIFIER()` e marcadores de parâmetro em todos os SQL montados com f-string (cerca de 70 comandos em 13 notebooks) | BP-04 (parte 2) | Baixa | diff grande; a validação do MLH-06 já fecha a porta de entrada |
-| MLH-13 | Booleanos com prefixo `eh_` na Gold (`fato_evento.aberto`) | BP-06 | Baixa | quebra painel, Genie e funções do MCP que usam o nome atual |
-| MLH-14 | `03_silver_eonet` usar `delta_util.criar_tabela` e `merge` em vez de SQL próprio | achado de 14/12 | Baixa | mesmo resultado; só reduz repetição |
-| MLH-15 | Renovar o PAT do segredo `DATABRICKS_TOKEN` até cerca de 12/01/2027 ou trocar por service principal (A validar na Free Edition) | P-17, P-20, DT-06 | Alta depois de 01/2027 | não afeta a entrega |
-| MLH-16 | Pasta `/Workspace/Shared` gravável por todos | P-19, DT-07 | Baixa | aceito: workspace de uma pessoa |
+## Onda 3: qualidade de engenharia (antecipada em 14/12/2026, branch `melhorias/onda-3`)
+O link já foi entregue; o repositório pode melhorar até 30/12/2026, desde que a `main` continue funcionando. Por isso cada item é testado no Job de dev antes do pull request, e QA roda pela esteira.
+
+| ID | Melhoria | Origem | Prioridade | Perfil | Como foi feito | Status |
+|---|---|---|---|---|---|---|
+| MLH-14 | `03_silver_eonet` usa `delta_util.criar_tabela` e `merge` em vez de SQL próprio | achado de 14/12 | Baixa | ft03-engenheiro-dados | DDL com comentário e MERGE das 5 tabelas pelo módulo testado; o MERGE de eventos usa `so_mais_novo=True` e as pontes `atualizar=False`, como antes | Feito: Job de dev 20 de 20 `SUCCESS` em 14/12/2026 (12 min 41 s); MERGE reexecutado em `silver.eonet_eventos` com 0 inseridas |
+| MLH-12 | Valores que vêm de dado ou de widget vão por marcador de parâmetro (`spark.sql(..., args=...)`); comentários escapados | BP-04 (parte 2) | Baixa | ft03-engenheiro-dados | `01_ingestao_api` (`:lote`), `02_bronze` (`:entidade`), `09_funcoes_mcp` (`:evento`); `04_gold` escapa o texto do `COMMENT` com a mesma regra do `delta_util.literal_sql` | Feito: mesma execução de dev; `controle.validacoes` com 12 `ok` e 1 `aviso`, igual à linha de base |
+| MLH-11 | `src/ft03` empacotado como wheel no bundle e instalado pelo ambiente do Job | BP-01 | Média | ft03-engenheiro-esteira | `pyproject.toml` com `[project]` e Hatchling; `artifacts.ft03_wheel` com `uv build --wheel` e `dynamic_version`; `environments` do Job (versão 6, `../dist/*.whl`) e `environment_key` nas 19 tarefas Python; o CD instala o uv. A célula de import usa a wheel quando ela existe e cai no `src/` quando o notebook roda à mão na Git folder | Feito: Job de dev 20 de 20 `SUCCESS` com a wheel em 14/12/2026 (13 min 20 s); validação igual à linha de base. A 1ª tentativa falhou por um `print(RAIZ_REPO)` esquecido no `01_ingestao_api` (OB-41), o que provou que o Job usou a wheel |
+| MLH-13 | Booleanos com prefixo `eh_` na Gold (`fato_evento.aberto`) | BP-06 | Baixa | ft03-engenheiro-dados | Proposta: não fazer (D-22): `aberto` aparece 21 vezes no painel, no Genie, nas funções do MCP, no App e na validação; o ganho é só de nome | Proposto manter; aguarda o Freitas |
+| MLH-15 | Renovar o PAT do segredo `DATABRICKS_TOKEN` até cerca de 12/01/2027 ou trocar por service principal (A validar na Free Edition) | P-17, P-20, DT-06 | Alta depois de 01/2027 | Freitas | tarefa no GitHub e no workspace, não é código | Aguarda a data |
+| MLH-16 | Pasta `/Workspace/Shared` gravável por todos | P-19, DT-07 | Baixa | | aceito: workspace de uma pessoa | Aceito |
+
+### O que ficou de fora do MLH-12, e por quê
+- **Nomes (catálogo, schema, tabela) continuam em f-string**: vêm de constantes do código e do widget `catalogo`, já validado pelo MLH-06. Trocar tudo por `IDENTIFIER()` foi descartado: o suporte a `IDENTIFIER` e a marcadores em DDL, `MERGE` e views muda conforme a versão do runtime (marcadores em DDL e views só a partir do Databricks Runtime 18), e o SQL fica menos legível na apresentação.
+- **Textos fixos do código dentro de views temporárias** (`MOTIVO` no `03_silver_ordem_poligonos`): marcador de parâmetro não é aceito em definição de view antes do runtime 18; o texto é constante, não entrada.
+- **Expressões regulares e listas de colunas fixas** (`01_ingestao_api`, `03_silver_pontos_power`): constantes do código.
+
+### Fontes consultadas (documentação oficial, 14/12/2026)
+- Ambiente serverless de jobs e dependências (o ambiente do Job substitui o do notebook; wheel pura `py3-none-any`; não instalar `pyspark`): https://learn.microsoft.com/azure/databricks/compute/serverless/dependencies
+- Dependências de bibliotecas em bundles e `artifacts`: https://learn.microsoft.com/azure/databricks/dev-tools/bundles/library-dependencies e https://learn.microsoft.com/azure/databricks/dev-tools/bundles/settings
+- Template `default-python` da CLI (gerado localmente com `databricks bundle init default-python`): `artifacts` com `uv build --wheel` e `environments` com `../dist/*.whl`
+- Marcadores de parâmetro: https://learn.microsoft.com/azure/databricks/sql/language-manual/sql-ref-parameter-marker
+- Cláusula `IDENTIFIER`: https://learn.microsoft.com/azure/databricks/sql/language-manual/sql-ref-names-identifier-clause
 
 ## Ciclo de cada item
 1. Código no PC, na branch da onda; `pytest` e `ruff` locais.

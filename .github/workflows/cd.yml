@@ -29,6 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: databricks/setup-cli@v1.31.0  # versão fixa (P-18)
+      - uses: astral-sh/setup-uv@v10.4.2  # o deploy gera a wheel do ft03 com uv build (MLH-11)
       - run: databricks bundle validate -t qa
       - run: databricks bundle deploy -t qa
       - name: Rodar o Job de QA (portão)
@@ -42,6 +43,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: databricks/setup-cli@v1.31.0  # versão fixa (P-18)
+      - uses: astral-sh/setup-uv@v10.4.2  # o deploy gera a wheel do ft03 com uv build (MLH-11)
       - run: databricks bundle validate -t prod
       - run: databricks bundle deploy -t prod
       - name: Iniciar o App Radar de prod com o código novo (o deploy não reinicia o app)

@@ -23,7 +23,7 @@ Decisão: [ADR-013](../02-arquitetura/adr/ADR-013-ambientes-por-catalogo.md). Es
 | `.github/workflows/cd.yml` | CD: em push em `main` (ignora `docs/**`, `**.md` e `evidencias/**`) e à mão. Publica e roda o Job de QA (o `06_validacao` é o portão); depois o Environment `prod` pede aprovação e publica em prod, **sem rodar o Job** |
 
 ## Ciclo de trabalho
-1. Editar no PC e publicar em dev: `databricks bundle deploy -t dev -p ft03` (rodar o Job de dev se a mudança mexe no pipeline).
+1. Editar no PC e publicar em dev: `databricks bundle deploy -t dev -p ft03` (rodar o Job de dev se a mudança mexe no pipeline). Desde a onda 3 (MLH-11) o deploy gera a wheel do `src/ft03` com `uv build --wheel`: o `uv` precisa estar no PC; no CD ele vem do `astral-sh/setup-uv`.
 2. Criar uma branch, commit e push, e abrir o pull request para `main`. O CI testa.
 3. Merge em `main` (feito pelo Freitas). O CD publica em QA e roda o Job de QA.
 4. Se o Job de QA passar, o GitHub pede a aprovação do Environment `prod`. Aprovado, publica em prod.

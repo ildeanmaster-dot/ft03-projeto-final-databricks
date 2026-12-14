@@ -12,3 +12,7 @@ insumos/*.pdf
 
 # Perfis (agentes) do Claude Code: ferramenta local, fora do repositório público
 .claude/
+
+# Wheel gerada pelo bundle (MLH-11)
+dist/
+build/

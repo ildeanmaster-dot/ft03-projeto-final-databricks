@@ -7,6 +7,13 @@ bundle:
 include:
   - resources/*.yml
 
+artifacts:  # MLH-11: o src/ft03 vira wheel a cada deploy (padrão do template default-python)
+  ft03_wheel:
+    type: whl
+    path: .
+    build: uv build --wheel  # precisa do uv no PC e na esteira (astral-sh/setup-uv no CD)
+    dynamic_version: true  # versão única por deploy, para o ambiente serverless não reaproveitar uma wheel antiga
+
 sync:
   exclude:  # o Job só precisa de notebooks/ e src/
     - dashboards/**

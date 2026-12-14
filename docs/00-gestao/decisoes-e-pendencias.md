@@ -26,6 +26,7 @@
 | D-19 | App Radar de prod adiado: o app existe só em dev; bloco de prod comentado em `resources/app_radar.yml` | 13/12/2026 | Substituída em 14/12/2026 pela D-21 | Freitas |
 | D-20 | QA e prod só pela esteira do GitHub; do PC, só deploy em dev | 13/12/2026 | Vigente | Freitas (ciclo dev, pull request, merge, aprovação) |
 | D-21 | App Radar de prod (`ft03-radar`, lê `ft03_final`) criado pela esteira: bloco de prod ativo em `resources/app_radar.yml` e o CD inicia o app depois do deploy de prod | 14/12/2026 | Vigente | Freitas |
+| D-22 | Booleanos da Gold mantêm o nome atual (`aberto`), sem o prefixo `eh_` da BP-06: o nome é usado no painel, no Genie, nas funções do MCP, no App e no `06_validacao` | 14/12/2026 | Proposta (aguarda o Freitas) | Claude, com base na contagem de usos |
 
 ## 2. Pendências abertas
 | # | Pendência | Bloqueia | Com quem | Desde |
