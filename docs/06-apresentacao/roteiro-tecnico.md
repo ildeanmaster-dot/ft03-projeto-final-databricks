@@ -12,7 +12,7 @@ Tudo dentro do Databricks, sem slides. A coluna "Requisito" liga cada parada à 
 |---|---|---|---|
 | 1 | README no GitHub | problema, PN-01 a PN-06, diagrama medalhão | RNF-05 |
 | 2 | Catalog Explorer | catálogo `ft03_final`, 5 schemas, volume `landing.raw` com pastas entidade/ano/mes/dia, comentário de tabela e coluna na Gold | RF-05, RF-15, RNF-01 |
-| 3 | Job | DAG de 17 tarefas, dependências, `base_parameters` de uma tarefa, execução Succeeded | RF-17 |
+| 3 | Job | DAG de 20 tarefas (bundle `resources/job_radar.yml`), dependências, `base_parameters` de uma tarefa, execução Succeeded | RF-17 |
 | 4 | `src/ft03/http_client.py` | `STATUS_REPETIVEIS`, espera exponencial com variação, 4xx falha na hora, registro em `controle.execucoes` | RF-04 |
 | 5 | `src/ft03/config.py` e `01_ingestao_api` | janela de 31 dias, sobreposição de 7 dias, watermark, widgets | RF-03, RF-16 |
 | 6 | `02_bronze` | schema explícito, `_lote_id`, `_arquivo_origem`, `_ingestao_ts`, só arquivos novos | RF-06 |

@@ -10,6 +10,7 @@ on:
       - "docs/**"
       - "**.md"
       - "evidencias/**"
+      - "portal/**"
   workflow_dispatch:
 
 concurrency:

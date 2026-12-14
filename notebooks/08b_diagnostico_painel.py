@@ -4,7 +4,7 @@
 # environment_version = "6"
 # ///
 # MAGIC %md
-# MAGIC # 08b Diagnóstico do painel: qual widget o Databricks não aceita
+# MAGIC # 08b Diagnóstico do painel: qual widget o Databricks não aceita (ferramenta de apoio, fora do Job)
 # MAGIC **O que faz:** lê `dashboards/radar_eventos_naturais.lvdash.json` desta Git folder e cria, numa pasta de teste da sua área (fora da Git folder), um painel temporário para o arquivo inteiro e um para cada widget. Mostra quais o Databricks recusa e apaga os temporários (lixeira).
 # MAGIC **Por quê:** a publicação deu `failed to parse serialized dashboard` sem dizer o widget (OB-41); testar um por um aponta o formato errado.
 # MAGIC **Resultado esperado:** a lista `RECUSADOS` com o nome de cada widget recusado e o erro; vazia se todos passarem.

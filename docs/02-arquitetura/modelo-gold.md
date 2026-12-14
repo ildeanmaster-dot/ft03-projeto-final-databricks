@@ -1,5 +1,8 @@
 # Modelo da Gold
 
+## Modelo em estrela
+Dimensões, fatos e pontes da camada Gold.
+
 ```mermaid
 erDiagram
   dim_categoria ||--o{ ponte_evento_categoria : categoria
