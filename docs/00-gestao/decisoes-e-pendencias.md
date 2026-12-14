@@ -26,6 +26,7 @@
 | D-19 | App Radar de prod adiado: o app existe só em dev; bloco de prod comentado em `resources/app_radar.yml` | 13/12/2026 | Substituída em 14/12/2026 pela D-21 | Freitas |
 | D-20 | QA e prod só pela esteira do GitHub; do PC, só deploy em dev | 13/12/2026 | Vigente | Freitas (ciclo dev, pull request, merge, aprovação) |
 | D-21 | App Radar de prod (`ft03-radar`, lê `ft03_final`) criado pela esteira: bloco de prod ativo em `resources/app_radar.yml` e o CD inicia o app depois do deploy de prod | 14/12/2026 | Vigente | Freitas |
+| D-22 | Booleanos da Gold mantêm o nome atual (`aberto`), sem o prefixo `eh_` da BP-06: o nome é usado no painel, no Genie, nas funções do MCP, no App e no `06_validacao` | 14/12/2026 | Proposta (aguarda o Freitas) | Claude, com base na contagem de usos |
 
 ## 2. Pendências abertas
 | # | Pendência | Bloqueia | Com quem | Desde |
@@ -33,10 +34,10 @@
 | P-15 | Genie Agent por ambiente: hoje o `overrideId` é fixo e os painéis de dev e QA abrem o Genie de prod (aberta) | nada da entrega (só prod é apresentado) | Freitas | 13/12/2026 |
 | P-16 | Despausar a agenda de prod (6h), pesando a cota diária (aberta; agenda pausada) | carga diária automática em prod | Freitas | 13/12/2026 |
 | P-17 | Renovar o PAT do segredo `DATABRICKS_TOKEN` (30 dias, criado em 13/12/2026) (aberta; vence por volta de 12/01/2027 (A validar a data exata no workspace)) | CI e CD depois de cerca de 12/01/2027 | Freitas | 13/12/2026 |
-| P-18 | Atualizar `actions/checkout` (aviso de Node 20) e fixar a versão de `databricks/setup-cli` (hoje `@main`) (aberta) | nada da entrega | esteira | 13/12/2026 |
+| P-18 | Atualizar `actions/checkout` (aviso de Node 20) e fixar a versão de `databricks/setup-cli` (resolvida em 14/12/2026: `checkout@v7` e `setup-cli@v1.31.0`, MLH-05) | nada da entrega | esteira | 13/12/2026 |
 | P-19 | Aviso de pasta `/Workspace/Shared` gravável por todos no deploy de QA e prod (aberta) | nada da entrega | esteira | 13/12/2026 |
 | P-20 | Service principal com segredo OAuth para a esteira, no lugar do PAT (A validar na Free Edition) | nada da entrega | teste | 13/12/2026 |
-| P-21 | GRANTs do Genie para o App de dev e 3 ajustes visuais do `app.py` aguardando OK do Freitas (ver thread de integrações (A validar)) | ajustes do App de dev | Freitas | 13/12/2026 |
+| P-21 | GRANTs do Genie para o App de dev e 3 ajustes visuais do `app.py` (resolvida em 14/12/2026: GRANTs em `integracoes.md`, ajustes no `app.py`, MLH-01 e MLH-07) | ajustes do App de dev | Freitas | 13/12/2026 |
 
 ## 3. Pendências resolvidas, adiadas ou canceladas
 | # | Pergunta | Dono | Situação |
@@ -54,4 +55,4 @@
 | P-11 | Arquivo de fronteiras do Natural Earth: existe no caminho previsto, coluna com código ISO, licença | notebook 00e e página oficial | resolvida em 14/12/2026: arquivo e colunas confirmados no 00e; dados do Natural Earth são de domínio público, uso livre sem pedir permissão (naturalearthdata.com/about/terms-of-use, consultado em 14/12/2026) |
 | P-12 | Funções `st_contains`, `st_point` e `st_geomfromgeojson` no serverless da Free Edition | notebook 00e | resolvida em 10/12/2026: `st_contains` de um quadrado com um ponto no meio devolveu `true` (OB-24) |
 | P-13 | Ligação evento x país (ADR-012) | Freitas, depois do 00e | resolvida em 10/12/2026: ADR-012 aceita (D-13) |
-| P-14 | App Radar de prod (2ª de 3 vagas de app da Free Edition) | Freitas | aprovado em 14/12/2026 (D-21); criado pelo CD da onda 1 |
+| P-14 | App Radar de prod (2ª de 3 vagas de app da Free Edition) | Freitas | resolvida em 14/12/2026 (D-21): app `ft03-radar` criado pelo CD e ativo |

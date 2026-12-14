@@ -37,6 +37,7 @@ Job (20 tarefas, `resources/job_radar.yml`): setup, ingestão e Bronze por fonte
 - Mesmo workspace, separação por catálogo: dev `ft03_dev`, QA `ft03_qa`, prod `ft03_final`. Bundle `ft03_radar` em `databricks.yml` e `resources/` (Job de 20 tarefas, painel, App só em dev).
 - Ciclo: `databricks bundle deploy -t dev -p ft03` no PC, branch e pull request (CI: pytest e validate), merge em `main` pelo Freitas (CD publica e roda QA), aprovação de prod no GitHub.
 - Deploy em QA e prod só pela esteira; do PC, só `-t dev`. Não publicar o painel pela Git folder nem editar o rascunho dele lá.
+- Desde a onda 3 (14/12/2026, MLH-11) o deploy gera a wheel do `src/ft03` com `uv build --wheel` (`artifacts` em `databricks.yml`) e o Job a instala pelo ambiente `padrao`; à mão na Git folder, os notebooks importam do `src/`.
 - `07_criar_job` é legado (Job e painel de prod estão vinculados ao bundle); `08`/`08a` só cuidam do Genie.
 - O PAT do segredo `DATABRICKS_TOKEN` vale 30 dias (criado em 13/12/2026). Pendências em `decisoes-e-pendencias.md` (P-14 a P-21).
 

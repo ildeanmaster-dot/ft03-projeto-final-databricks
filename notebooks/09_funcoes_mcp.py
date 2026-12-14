@@ -80,5 +80,5 @@ display(spark.sql(f"SELECT * FROM {G}.fn_eventos_pais('Austr', 2026)"))
 display(spark.sql(f"SELECT * FROM {G}.fn_eventos_abertos('Volcan', 5)"))
 exemplo = spark.sql(f"SELECT evento_id FROM {G}.agg_anomalia_clima_evento LIMIT 1").first()  # um evento com clima
 if exemplo:
-    display(spark.sql(f"SELECT * FROM {G}.fn_clima_evento('{exemplo.evento_id}')"))
+    display(spark.sql(f"SELECT * FROM {G}.fn_clima_evento(:evento)", args={"evento": exemplo.evento_id}))  # valor vindo do dado vai por marcador (MLH-12)
 display(spark.sql(f"SELECT routine_name, comment FROM {CATALOGO}.information_schema.routines WHERE routine_schema = 'gold' ORDER BY routine_name"))  # SHOW FUNCTIONS IN outro catálogo falha (CROSS_CATALOG_SCHEMA_REFERENCE)

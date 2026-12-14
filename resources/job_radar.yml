@@ -15,6 +15,12 @@ resources:
         quartz_cron_expression: "0 0 6 * * ?"
         timezone_id: America/Sao_Paulo
         pause_status: PAUSED  # despausar só em prod, quando decidido (cota diária da Free Edition)
+      environments:  # ambiente serverless do Job: substitui o do notebook e instala a wheel do src/ft03 (MLH-11)
+        - environment_key: padrao
+          spec:
+            environment_version: "6"  # o mesmo dos notebooks (bloco # /// script)
+            dependencies:
+              - ../dist/*.whl  # gerada pelo artifact ft03_wheel em databricks.yml a cada deploy
       tasks:
         - task_key: setup
           timeout_seconds: 3600
@@ -26,6 +32,7 @@ resources:
           depends_on:
             - task_key: setup
           timeout_seconds: 3600
+          environment_key: padrao  # roda com a wheel do ft03 (MLH-11)
           notebook_task:
             notebook_path: ../notebooks/01_ingestao_api.py
             base_parameters:
@@ -38,6 +45,7 @@ resources:
           depends_on:
             - task_key: ingestao_eonet
           timeout_seconds: 3600
+          environment_key: padrao  # roda com a wheel do ft03 (MLH-11)
           notebook_task:
             notebook_path: ../notebooks/02_bronze.py
             base_parameters:
@@ -47,6 +55,7 @@ resources:
           depends_on:
             - task_key: bronze_eonet
           timeout_seconds: 3600
+          environment_key: padrao  # roda com a wheel do ft03 (MLH-11)
           notebook_task:
             notebook_path: ../notebooks/03_silver_eonet.py
             base_parameters:
@@ -56,6 +65,7 @@ resources:
           depends_on:
             - task_key: setup
           timeout_seconds: 3600
+          environment_key: padrao  # roda com a wheel do ft03 (MLH-11)
           notebook_task:
             notebook_path: ../notebooks/01_ingestao_api.py
             base_parameters:
@@ -68,6 +78,7 @@ resources:
           depends_on:
             - task_key: ingestao_world_bank
           timeout_seconds: 3600
+          environment_key: padrao  # roda com a wheel do ft03 (MLH-11)
           notebook_task:
             notebook_path: ../notebooks/02_bronze.py
             base_parameters:
@@ -77,6 +88,7 @@ resources:
           depends_on:
             - task_key: bronze_world_bank
           timeout_seconds: 3600
+          environment_key: padrao  # roda com a wheel do ft03 (MLH-11)
           notebook_task:
             notebook_path: ../notebooks/03_silver_world_bank.py
             base_parameters:
@@ -85,6 +97,7 @@ resources:
           depends_on:
             - task_key: setup
           timeout_seconds: 3600
+          environment_key: padrao  # roda com a wheel do ft03 (MLH-11)
           notebook_task:
             notebook_path: ../notebooks/01_ingestao_api.py
             base_parameters:
@@ -97,6 +110,7 @@ resources:
           depends_on:
             - task_key: ingestao_referencia
           timeout_seconds: 3600
+          environment_key: padrao  # roda com a wheel do ft03 (MLH-11)
           notebook_task:
             notebook_path: ../notebooks/02_bronze.py
             base_parameters:
@@ -107,6 +121,7 @@ resources:
             - task_key: bronze_referencia
             - task_key: silver_world_bank
           timeout_seconds: 3600
+          environment_key: padrao  # roda com a wheel do ft03 (MLH-11)
           notebook_task:
             notebook_path: ../notebooks/03_silver_referencia.py
             base_parameters:
@@ -116,6 +131,7 @@ resources:
             - task_key: silver_eonet
             - task_key: silver_referencia
           timeout_seconds: 3600
+          environment_key: padrao  # roda com a wheel do ft03 (MLH-11)
           notebook_task:
             notebook_path: ../notebooks/03_silver_ordem_poligonos.py
             base_parameters:
@@ -124,6 +140,7 @@ resources:
           depends_on:
             - task_key: silver_ordem_poligonos
           timeout_seconds: 3600
+          environment_key: padrao  # roda com a wheel do ft03 (MLH-11)
           notebook_task:
             notebook_path: ../notebooks/03_silver_evento_pais.py
             base_parameters:
@@ -133,6 +150,7 @@ resources:
           depends_on:
             - task_key: silver_ordem_poligonos
           timeout_seconds: 3600
+          environment_key: padrao  # roda com a wheel do ft03 (MLH-11)
           notebook_task:
             notebook_path: ../notebooks/03_silver_pontos_power.py
             base_parameters:
@@ -141,6 +159,7 @@ resources:
           depends_on:
             - task_key: silver_pontos_power
           timeout_seconds: 3600
+          environment_key: padrao  # roda com a wheel do ft03 (MLH-11)
           notebook_task:
             notebook_path: ../notebooks/01_ingestao_api.py
             base_parameters:
@@ -151,6 +170,7 @@ resources:
           depends_on:
             - task_key: ingestao_power
           timeout_seconds: 3600
+          environment_key: padrao  # roda com a wheel do ft03 (MLH-11)
           notebook_task:
             notebook_path: ../notebooks/02_bronze.py
             base_parameters:
@@ -160,6 +180,7 @@ resources:
           depends_on:
             - task_key: bronze_power
           timeout_seconds: 3600
+          environment_key: padrao  # roda com a wheel do ft03 (MLH-11)
           notebook_task:
             notebook_path: ../notebooks/03_silver_power.py
             base_parameters:
@@ -170,6 +191,7 @@ resources:
             - task_key: silver_world_bank
             - task_key: silver_evento_pais
           timeout_seconds: 3600
+          environment_key: padrao  # roda com a wheel do ft03 (MLH-11)
           notebook_task:
             notebook_path: ../notebooks/04_gold.py
             base_parameters:
@@ -178,6 +200,7 @@ resources:
           depends_on:
             - task_key: gold
           timeout_seconds: 3600
+          environment_key: padrao  # roda com a wheel do ft03 (MLH-11)
           notebook_task:
             notebook_path: ../notebooks/09_funcoes_mcp.py
             base_parameters:
@@ -186,6 +209,7 @@ resources:
           depends_on:
             - task_key: gold
           timeout_seconds: 3600
+          environment_key: padrao  # roda com a wheel do ft03 (MLH-11)
           notebook_task:
             notebook_path: ../notebooks/05_manutencao_delta.py
             base_parameters:
@@ -196,6 +220,7 @@ resources:
             - task_key: manutencao_delta
             - task_key: funcoes_mcp
           timeout_seconds: 3600
+          environment_key: padrao  # roda com a wheel do ft03 (MLH-11)
           notebook_task:
             notebook_path: ../notebooks/06_validacao.py
             base_parameters:

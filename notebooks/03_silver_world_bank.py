@@ -28,12 +28,19 @@ print(CATALOGO)  # conferência
 
 # DBTITLE 1,Importar o código do repositório (src/ft03)
 import sys  # caminho de importação
-CAMINHO_NB = dbutils.notebook.entry_point.getDbutils().notebook().getContext().notebookPath().get()  # este notebook na Git folder
-RAIZ_REPO = "/Workspace" + CAMINHO_NB.rsplit("/notebooks/", 1)[0]  # raiz da Git folder
-if RAIZ_REPO + "/src" not in sys.path:
-    sys.path.insert(0, RAIZ_REPO + "/src")  # deixa o pacote ft03 importável
-for _m in [m for m in sys.modules if m == "ft03" or m.startswith("ft03.")]:
-    del sys.modules[_m]  # sempre lê a versão atual do src depois de um Pull (OB-30)
+import importlib.metadata as _md  # para saber se o pacote ft03 veio instalado
+try:
+    VERSAO_FT03 = _md.version("ft03")  # no Job, o pacote vem da wheel do ambiente do Job (MLH-11)
+except _md.PackageNotFoundError:
+    VERSAO_FT03 = None  # rodando à mão na Git folder: o pacote vem do src/, como antes
+if VERSAO_FT03 is None:
+    CAMINHO_NB = dbutils.notebook.entry_point.getDbutils().notebook().getContext().notebookPath().get()  # este notebook na Git folder
+    RAIZ_REPO = "/Workspace" + CAMINHO_NB.rsplit("/notebooks/", 1)[0]  # raiz da Git folder
+    if RAIZ_REPO + "/src" not in sys.path:
+        sys.path.insert(0, RAIZ_REPO + "/src")  # deixa o pacote ft03 importável
+    for _m in [m for m in sys.modules if m == "ft03" or m.startswith("ft03.")]:
+        del sys.modules[_m]  # sempre lê a versão atual do src depois de um Pull (OB-30)
+print("ft03:", f"wheel {VERSAO_FT03}" if VERSAO_FT03 else "src da Git folder")  # mostra de onde veio o código
 from ft03 import silver_world_bank as wb  # regras testadas em tests/test_silver_world_bank.py
 from ft03.delta_util import criar_tabela, merge  # CREATE TABLE e MERGE padronizados
 from pyspark.sql import functions as F  # funções do Spark

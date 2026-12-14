@@ -36,11 +36,14 @@ print(CATALOGO)  # conferência
 # COMMAND ----------
 
 # DBTITLE 1,Função que recria uma tabela da Gold com comentário na tabela e em cada coluna
+def literal(texto):  # texto entre aspas para SQL, com barra invertida e apóstrofo escapados (MLH-12; mesma regra do delta_util.literal_sql)
+    return "'" + texto.replace("\\", "\\\\").replace("'", "\\'") + "'"
+
 def gold(nome, comentario, consulta, colunas, cluster=None):  # CREATE OR REPLACE guarda a versão anterior no histórico do Delta
     agrupar = f"CLUSTER BY ({cluster})" if cluster else ""  # liquid clustering nas tabelas maiores
-    spark.sql(f"CREATE OR REPLACE TABLE {G}.{nome} USING DELTA {agrupar} COMMENT '{comentario}' AS {consulta}")  # tabela inteira a partir da Silver
+    spark.sql(f"CREATE OR REPLACE TABLE {G}.{nome} USING DELTA {agrupar} COMMENT {literal(comentario)} AS {consulta}")  # tabela inteira a partir da Silver
     for coluna, texto in colunas.items():
-        spark.sql(f"ALTER TABLE {G}.{nome} ALTER COLUMN {coluna} COMMENT '{texto}'")  # documentação de cada coluna no Unity Catalog
+        spark.sql(f"ALTER TABLE {G}.{nome} ALTER COLUMN {coluna} COMMENT {literal(texto)}")  # documentação de cada coluna no Unity Catalog
     return (nome, spark.table(f"{G}.{nome}").count())  # para o resumo
 
 resumo = []  # (tabela, linhas)

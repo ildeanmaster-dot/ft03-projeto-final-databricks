@@ -61,7 +61,7 @@ def arquivos_novos(entidade):  # arquivos registrados na ingestão que a Bronze 
     tabela = f"{CATALOGO}.bronze.{entidade}"  # destino
     ja_lidos = (f"AND NOT EXISTS (SELECT 1 FROM {tabela} b WHERE b._arquivo_nome = element_at(split(a.arquivo, '/'), -1))"
                 if spark.catalog.tableExists(tabela) else "")  # compara pelo nome do arquivo, que é único
-    return [r.arquivo for r in spark.sql(f"SELECT arquivo FROM {CATALOGO}.controle.arquivos a WHERE entidade = '{entidade}' {ja_lidos}").collect()]
+    return [r.arquivo for r in spark.sql(f"SELECT arquivo FROM {CATALOGO}.controle.arquivos a WHERE entidade = :entidade {ja_lidos}", args={"entidade": entidade}).collect()]  # valor por marcador (MLH-12)
 
 def com_auditoria(df):  # colunas de auditoria comuns a todas as tabelas
     caminho = F.col("_metadata.file_path")  # caminho do arquivo lido
@@ -108,4 +108,4 @@ dbutils.jobs.taskValues.set(key="arquivos_lidos", value=sum(r[1] for r in resumo
 for entidade in ALVO:  # uma linha de resumo por tabela
     t = f"{CATALOGO}.bronze.{entidade}"  # tabela
     if spark.catalog.tableExists(t):
-        display(spark.sql(f"SELECT '{entidade}' AS entidade, count(*) AS linhas, count(DISTINCT _lote_id) AS lotes, count(DISTINCT _arquivo_nome) AS arquivos FROM {t}"))  # totais
+        display(spark.sql(f"SELECT :entidade AS entidade, count(*) AS linhas, count(DISTINCT _lote_id) AS lotes, count(DISTINCT _arquivo_nome) AS arquivos FROM {t}", args={"entidade": entidade}))  # totais
