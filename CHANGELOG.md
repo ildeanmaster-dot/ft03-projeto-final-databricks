@@ -8,6 +8,7 @@ Resumo por dia, tirado do histórico do Git. O detalhe de cada achado está em `
 - Valores vindos de dado ou de widget passam por marcador de parâmetro; comentários da Gold escapados.
 - Onda 2 (agenda de prod e Genie por ambiente) fora do escopo, por decisão do Freitas; proposta de manter os booleanos da Gold (D-22).
 - Job de dev com 20 de 20 tarefas `SUCCESS` com a wheel (13 min 20 s).
+- Pull request 3 mergeado; CD com QA e prod `success`; Job de prod com a wheel 20 de 20 `SUCCESS` (14 min 40 s). D-22 aprovada.
 
 ## 14/12/2026 · Melhorias, onda 1 (branch `melhorias/onda-1`)
 - Backlog de melhorias opcionais em três ondas (`docs/00-gestao/backlog-melhorias.md`) e perfis de execução em `equipe.md`.
